@@ -135,7 +135,8 @@ class CopyRegistry:
 class Rehearsal:
     # CAP:rehearsal
     def __init__(self, store, lease, scope, spec, *, run_id=None, attempt=None, memory=True,
-                 retired=False, historic_prefix=(), profile="main", samples=(), check_deadline=lambda: None):
+                 retired=False, historic_prefix=(), profile="main", samples=(), fixture_source=None,
+                 check_deadline=lambda: None):
         self.store = store
         self.settings = store.db.settings
         self.redact = store.redact
@@ -150,7 +151,7 @@ class Rehearsal:
         self.samples = list(samples)
         self.check_deadline = check_deadline
         self.registry = CopyRegistry(store, lease)
-        self.template, self.fixture, self.engine_version = store.db.template(profile)
+        self.template, self.fixture, self.engine_version = fixture_source or store.db.template(profile)
         self.pending = OrderedDict()
         self.current = {}
         self.previous = []

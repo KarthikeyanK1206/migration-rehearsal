@@ -12,10 +12,10 @@ RESULTS ?= evals/results/comparison
 MEMORY ?= on
 CONFIRM ?= 0
 
-.PHONY: help env up init down rehearse doctor test premise models migrate eval pilot g0b memory defense report capmap generate-fixture fixture target demo clean-start
+.PHONY: help env up init down rehearse doctor test premise models migrate eval pilot g0b memory defense attacks report capmap generate-fixture fixture target demo clean-start
 help:
 	@printf '%s\n' 'env up down rehearse doctor test premise models migrate' \
-	  'pilot g0b eval memory defense report capmap generate-fixture' \
+	  'pilot g0b eval memory defense attacks report capmap generate-fixture' \
 	  'fixture target demo clean-start (destructive; require CONFIRM=1)'
 
 env:
@@ -68,6 +68,9 @@ memory:
 
 defense:
 	@$(APP) python -m evals.defense
+
+attacks:
+	@$(APP) python -m evals.attacks
 
 report:
 	@$(APP) python -m evals.report "$(RESULTS)"

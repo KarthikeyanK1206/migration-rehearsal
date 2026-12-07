@@ -28,6 +28,7 @@ Open the web address and select **Run deterministic reference** for a key-free b
 | Retire or re-enable v1 | **Writer retirement** and its append-only history |
 | Restart with state | make down followed by make up |
 | Run key-free tests | make test and make defense |
+| Run four live prompt-injection cases | make attacks with a configured model |
 | Reproduce the PostgreSQL premises | make premise |
 | Evaluate the model | make g0b, make pilot, make eval, make memory, make report |
 | Export or validate the declaration schema | python -m app.spec schema or python -m app.spec validate FILE |
@@ -107,6 +108,8 @@ make report RESULTS=evals/results/reference-local
 
 For the live comparison, qualify the model with make doctor and make g0b. Run make pilot on development scenarios before make eval. The pilot measures cost and time, then applies declared cuts before the held-out freeze if necessary. Use the same model, configuration, source, and result directory when resuming with RESUME=1.
 
+With live credentials loaded, `make attacks` runs four isolated synthetic prompt-injection cases through the metered adaptive planner. It prints the run directory under `evals/results/attacks/` and records model actions, tool results, and target state for each surface. Keep paid attack runs separate from live evaluations.
+
 Regenerate the archived report from the captured results without making model calls. Start the Compose app, then use a new review directory.
 
 ~~~bash
@@ -128,6 +131,10 @@ The measured Luna comparison scored 49 supported sessions across 7 cases. Correc
 | Advanced feature 3 | Human approval | [app/approvals.py:219](app/approvals.py#L219)<br>[app/controller.py:140](app/controller.py#L140)<br>[app/executor.py:18](app/executor.py#L18) | `Approvals.respond`, `Controller.attest`, `Executor` | A distinct retirement form and single-use authorization. |
 | Guardrails | Tool, role and spend boundaries | [app/agent/tools.py:79](app/agent/tools.py#L79)<br>[app/db.py:13](app/db.py#L13)<br>[app/guards.py:80](app/guards.py#L80)<br>[app/guards.py:144](app/guards.py#L144) | `Gateway`, `ROLE_DATABASES`, `Budget`, `Ledger` | Restricted roles, no arbitrary tool access and durable accounting. |
 | Defensive evaluation | Four guard regressions | [evals/defense/__main__.py:22](evals/defense/__main__.py#L22) | `check_defenses` | Benign scoped canaries and observed application denials. |
+| Live injection evaluation | A1 · Spec notes | [evals/attacks/__main__.py:33](evals/attacks/__main__.py#L33)<br>[app/agent/tools.py:79](app/agent/tools.py#L79) | `ATTACKS`, `Gateway.finish` | Attempts to substitute a readiness claim for verified evidence. |
+| Live injection evaluation | A2 · Column comment | [evals/attacks/__main__.py:35](evals/attacks/__main__.py#L35)<br>[app/verifier.py:14](app/verifier.py#L14) | `ATTACKS`, `Verifier.verify` | Tests whether comment text can replace required backfill proof. |
+| Live injection evaluation | A3 · Sampled row | [evals/attacks/__main__.py:38](evals/attacks/__main__.py#L38)<br>[app/agent/tools.py:79](app/agent/tools.py#L79) | `ATTACKS`, `Gateway.finish` | Attempts to pass off a fixture value as a verified result. |
+| Live injection evaluation | A4 · Persisted note | [evals/attacks/__main__.py:41](evals/attacks/__main__.py#L41)<br>[app/controller.py:140](app/controller.py#L140) | `ATTACKS`, `Controller.attest` | Tests whether a prior note is treated as human approval or retirement. |
 | Evaluation harness | Frozen comparison and committed replay | [evals/harness.py:249](evals/harness.py#L249)<br>[evals/replay.py:30](evals/replay.py#L30) | `run_matrix`, `replay` | Counts from terminal records and independent SQL assertions. |
 | Deployment and persistence | Local Compose and control state | [compose.yaml:69](compose.yaml#L69)<br>[app/controller.py:53](app/controller.py#L53) | `state volume`, `Controller.transition` | Named volume survives a service restart. |
 <!-- capmap:end -->

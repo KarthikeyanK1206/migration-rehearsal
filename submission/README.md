@@ -24,4 +24,4 @@ The walkthrough exercises the adaptive planner on a disposable PostgreSQL target
 
 The walkthrough includes 2 clarified declaration resubmissions after a live assessment ended without an eligible approval.
 
-The four shared deliverables are the source, video, slides, and report. Each team member submits their own process log. The individual verification and learning reflection are pending in this draft. The evaluation records direct guard regressions and a live benign canary. The course requirement for live prompt-injection traces remains outstanding.
+The four shared deliverables are the source, video, slides, and report. Each team member submits their own process log. The individual verification and learning reflection are pending in this draft. The evaluation includes four live prompt-injection traces, four direct guard regressions, and a benign live canary. [Live attack evidence](../evals/evidence/live/attacks/)

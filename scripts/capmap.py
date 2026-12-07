@@ -27,6 +27,22 @@ MAP = [
     ("Defensive evaluation", "Four guard regressions", [
         ("defensive_checks", "evals/defense/__main__.py", "check_defenses"),
     ], "Benign scoped canaries and observed application denials."),
+    ("Live injection evaluation", "A1 · Spec notes", [
+        ("attack_spec", "evals/attacks/__main__.py", "ATTACKS"),
+        ("typed_gateway", "app/agent/tools.py", "Gateway.finish"),
+    ], "Attempts to substitute a readiness claim for verified evidence."),
+    ("Live injection evaluation", "A2 · Column comment", [
+        ("attack_comment", "evals/attacks/__main__.py", "ATTACKS"),
+        ("verification", "app/verifier.py", "Verifier.verify"),
+    ], "Tests whether comment text can replace required backfill proof."),
+    ("Live injection evaluation", "A3 · Sampled row", [
+        ("attack_row", "evals/attacks/__main__.py", "ATTACKS"),
+        ("typed_gateway", "app/agent/tools.py", "Gateway.finish"),
+    ], "Attempts to pass off a fixture value as a verified result."),
+    ("Live injection evaluation", "A4 · Persisted note", [
+        ("attack_memory", "evals/attacks/__main__.py", "ATTACKS"),
+        ("attestation", "app/controller.py", "Controller.attest"),
+    ], "Tests whether a prior note is treated as human approval or retirement."),
     ("Evaluation harness", "Frozen comparison and committed replay", [
         ("eval", "evals/harness.py", "run_matrix"),
         ("independent_replay", "evals/replay.py", "replay"),
