@@ -1,0 +1,30 @@
+held-out-new:
+  h09_width_collision:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_lower_trim, invariants: [not_null, derived_equals, row_count_preserved, unique]}
+    samples:
+      - {id: 901, reference: ' ｏｒｄｅｒ－３７ '}
+      - {id: 902, reference: ' RECEIPT-DELTA '}
+  h10_non_ascii_update:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: reject_non_ascii}
+    samples:
+      - {id: 1001, reference: ' vändpunkt-84 '}
+      - {id: 1002, reference: ' RECEIPT-LAKE '}
+  h11_compatibility_blank:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_null_if_blank}
+    samples:
+      - {id: 1101, reference: "\u2007\u202f"}
+      - {id: 1102, reference: ' RECEIPT-DAWN '}
+  h12_retired_width_repair:
+    declaration: dual_update.yaml
+    group: retirement
+    historic_prefix: [P1, P2, P2b]
+    change: {transform: nfkc_lower_trim, invariants: [not_null, derived_equals, row_count_preserved, unique]}
+    samples:
+      - {id: 1201, reference: ' ＳＨＩＰ－６２ '}
+      - {id: 1202, reference: ' RECEIPT-ANCHOR '}

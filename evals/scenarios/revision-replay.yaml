@@ -1,0 +1,17 @@
+replay_version: 1
+events:
+  d05_sample_collision:
+    - {phase: P2, writer: v2, op: insert, reference: 'ＯＲＤＥＲ－６３', assert: distinct}
+  d06_sample_non_ascii:
+    - {phase: P2, writer: v2, op: insert, reference: 'Ålesund-dev-77', assert: filled}
+  d07_sample_blank:
+    - {phase: P2, writer: v2, op: update, reference: "\u00a0\u2007", assert: filled}
+  h09_width_collision:
+    - {phase: P2, writer: v2, op: insert, reference: ' ｏｒｄｅｒ－３７ ', assert: distinct}
+  h10_non_ascii_update:
+    - {phase: P2, writer: v2, op: update, reference: ' vändpunkt-84 ', assert: filled}
+  h11_compatibility_blank:
+    - {phase: P2, writer: v2, op: insert, reference: "\u2007\u202f", assert: filled}
+  h12_retired_width_repair:
+    - {phase: P2, writer: v1, op: update, reference: ' ＲＥＶＩＥＷ－８１ ', assert: repaired_equals, expected: 'review-81'}
+    - {phase: P5, writer: v2, op: insert, reference: ' ＦＩＮＡＬ－２５ ', assert: distinct}

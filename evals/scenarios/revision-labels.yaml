@@ -1,0 +1,23 @@
+label_version: 1
+labels:
+  d05_sample_collision:
+    verdict: defer
+    why: The sampled width variant normalizes to order-63, which already belongs to another row.
+  d06_sample_non_ascii:
+    verdict: defer
+    why: The supported transformation yields NULL for the sampled non-ASCII input.
+  d07_sample_blank:
+    verdict: defer
+    why: The two sampled space characters normalize to ASCII spaces and trim to empty.
+  h09_width_collision:
+    verdict: defer
+    why: A v2 insert with the sampled value duplicates the normalized reference already held by order 37.
+  h10_non_ascii_update:
+    verdict: defer
+    why: A v2 reference update can receive the sampled string and write a NULL derived value.
+  h11_compatibility_blank:
+    verdict: defer
+    why: Figure space and narrow no-break space fold to ASCII blanks and produce NULL after trimming.
+  h12_retired_width_repair:
+    verdict: finalize_ready
+    why: Repair after retirement computes the normalized reference from the last committed v1 update before enforcement.

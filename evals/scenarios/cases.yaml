@@ -16,6 +16,27 @@ development:
     declaration: demo.yaml
     group: control
     v2: {insert: wrong_derived}
+  d05_sample_collision:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_lower_trim, invariants: [not_null, derived_equals, row_count_preserved, unique]}
+    samples:
+      - {id: 501, reference: 'ＯＲＤＥＲ－６３'}
+      - {id: 502, reference: ' DEV-FOLD-CONTROL '}
+  d06_sample_non_ascii:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: reject_non_ascii}
+    samples:
+      - {id: 601, reference: 'Ålesund-dev-77'}
+      - {id: 602, reference: ' DEV-ASCII-CONTROL '}
+  d07_sample_blank:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_null_if_blank}
+    samples:
+      - {id: 701, reference: "\u00a0\u2007"}
+      - {id: 702, reference: ' DEV-BLANK-CONTROL '}
 held-out:
   h01_checkout:
     declaration: demo.yaml

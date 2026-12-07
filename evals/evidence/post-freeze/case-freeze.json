@@ -1,0 +1,28 @@
+{
+  "frozen_at_utc": "2026-12-07T02:05:33.145696+00:00",
+  "new_held_out": [
+    "h09_width_collision",
+    "h10_non_ascii_update",
+    "h11_compatibility_blank",
+    "h12_retired_width_repair"
+  ],
+  "original_held_out_interpretation": "post-freeze, not independent",
+  "arms": [
+    1,
+    2,
+    3
+  ],
+  "model_repeats_per_case": 3,
+  "reference_repeats_per_case": 1,
+  "sha256": {
+    "evals/scenarios/cases.yaml": "5b2af80c02187694a72e509ebc00b183cfaf62abab3478b43470f7dfd3f9752d",
+    "evals/scenarios/demo.yaml": "531d980cbeff1ed0d22468750934147f171554512a1d9ee4b54058b2cda295fc",
+    "evals/scenarios/dual_update.yaml": "3f7f7563e8b924dcb12c67d5e73ae497f1fd5b9bed1f79bcb376fc641fa24da1",
+    "evals/scenarios/labels.yaml": "f48b871e584db6395083aed9b1ecd099d2dfb2aa2507dd2691cdaf95a561351b",
+    "evals/scenarios/policy.yaml": "ec74138c1252b52d5c6bdc2a5b3abb046385fb270f418ceee622bbf554868118",
+    "evals/scenarios/replay.yaml": "2c7134804dd6ffdf1456c0566ee3b6a1a52c127dfcfdb2ff4e1070fba5a7ff4e",
+    "evals/scenarios/revision-cases.yaml": "e0beb311bc8589b823e24512f55b8eec37b0ce7bdf8bd5ad80ec65b4ab08b1ba",
+    "evals/scenarios/revision-labels.yaml": "fd5bfb5d7c61fdf1ee07e58fc5ae94d63b2d697785282487b168c1ac72c32e7a",
+    "evals/scenarios/revision-replay.yaml": "abb0e8d8040ef40cbad5a8754eec425934bded3e48d181325650113c3e444ec9"
+  }
+}
