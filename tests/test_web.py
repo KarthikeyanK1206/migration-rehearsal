@@ -10,7 +10,6 @@ from app.errors import Problem
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
-ORIGIN = "http://localhost:8000"
 DEMO = (ROOT / "evals/scenarios/demo.yaml").read_text()
 
 
@@ -21,7 +20,7 @@ def token(page):
 def start(client, source=DEMO, mode="local"):
     page = client.get("/runs/new")
     assert page.status_code == 200
-    return client.post("/runs/new", headers={"Origin": ORIGIN},
+    return client.post("/runs/new", headers={"Origin": str(client.base_url).rstrip("/")},
                        data={"csrf": token(page), "specification": source, "mode": mode},
                        follow_redirects=False)
 
@@ -29,7 +28,7 @@ def start(client, source=DEMO, mode="local"):
 def test_browser_persists_approval_across_process_creation(test_store):
     controller = Controller(test_store, "target_test")
     settings = test_store.db.settings
-    with TestClient(create_app(settings, controller=controller, worker=False), base_url=ORIGIN) as client:
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
         response = start(client)
         assert response.status_code == 303
         run_url = response.headers["location"]
@@ -45,15 +44,15 @@ def test_browser_persists_approval_across_process_creation(test_store):
 
     renewed = Controller(test_store, "target_test")
     renewed.recover()
-    with TestClient(create_app(settings, controller=renewed, worker=False), base_url=ORIGIN) as client:
+    with TestClient(create_app(settings, controller=renewed, worker=False), base_url=settings.origin) as client:
         client.cookies.set("mr_review", cookie)
         fields = {"csrf": preserved_csrf, "reviewer": "Local reviewer",
                   "approver_token": settings.approver_token.get_secret_value()}
-        response = client.post(approval + "/approve", data=fields, headers={"Origin": ORIGIN},
+        response = client.post(approval + "/approve", data=fields, headers={"Origin": settings.origin},
                                follow_redirects=False)
         assert response.status_code == 303
         assert renewed.executor.perform_next()
-        duplicate = client.post(approval + "/approve", data=fields, headers={"Origin": ORIGIN})
+        duplicate = client.post(approval + "/approve", data=fields, headers={"Origin": settings.origin})
         assert duplicate.status_code == 409
         assert "Verified on target" in duplicate.text
         assert "50000 rows" in duplicate.text
@@ -63,7 +62,7 @@ def test_missing_model_invalid_or_unsupported_orders_preflight(test_store):
     settings = test_store.db.settings.model_copy(update={"model": "", "api_key": None})
     controller = Controller(test_store, "target_test")
     controller.settings = settings
-    with TestClient(create_app(settings, controller=controller, worker=False), base_url=ORIGIN) as client:
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
         missing = start(client, mode="live")
         assert missing.status_code == 503
         assert "config_missing" in missing.text and "OPENAI_API_KEY" in missing.text
@@ -84,7 +83,7 @@ def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
     actual = settings.approver_token.get_secret_value()
     rejected = "sentinel-value-that-is-never-echoed"
     using = DEMO.split("notes:", 1)[0] + f'notes: "Literal <em>markup</em> {actual}"\n'
-    with TestClient(create_app(settings, controller=controller, worker=False), base_url=ORIGIN) as client:
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
         initialized = start(client, using)
         assert initialized.status_code == 303
         assert controller.perform_next()
@@ -96,13 +95,14 @@ def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
         assert actual not in page.text and actual not in str(row)
         fields = {"csrf": token(page), "reviewer": "Test reviewer", "approver_token": rejected}
         bad_origin = client.post(approval + "/approve", data=fields, headers={"Origin": "http://unrelated.invalid"})
-        bad_csrf = client.post(approval + "/approve", data={**fields, "csrf": rejected}, headers={"Origin": ORIGIN})
-        bad_token = client.post(approval + "/approve", data=fields, headers={"Origin": ORIGIN})
+        bad_csrf = client.post(approval + "/approve", data={**fields, "csrf": rejected},
+                               headers={"Origin": settings.origin})
+        bad_token = client.post(approval + "/approve", data=fields, headers={"Origin": settings.origin})
         for response in (bad_origin, bad_csrf, bad_token):
             assert response.status_code == 403
             assert rejected not in response.text and actual not in response.text
         attest = client.get("/attestations/new")
-        denied = client.post("/attestations/new", headers={"Origin": ORIGIN}, data={
+        denied = client.post("/attestations/new", headers={"Origin": settings.origin}, data={
             "csrf": token(attest), "reviewer": "Test reviewer", "approver_token": rejected,
             "writer": "v1", "confirm": "yes", "since": datetime.now(timezone.utc).isoformat(),
         })
@@ -115,7 +115,7 @@ def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
 def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch):
     controller = Controller(test_store, "target_test")
     settings = test_store.db.settings
-    with TestClient(create_app(settings, controller=controller, worker=False), base_url=ORIGIN) as client:
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
         response = start(client)
         assert controller.perform_next()
         run = controller.store.run_snapshot(response.headers["location"].rsplit("/", 1)[-1])
@@ -129,7 +129,7 @@ def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch
         assert view.status_code == 200
         assert 'disabled aria-describedby="form-errors"' in view.text
         assert "recheck_unavailable" in view.text
-        denied = client.post(approval + "/approve", headers={"Origin": ORIGIN}, data={
+        denied = client.post(approval + "/approve", headers={"Origin": settings.origin}, data={
             "csrf": token(view), "reviewer": "Reviewer", "approver_token": settings.approver_token.get_secret_value(),
         })
         assert denied.status_code == 503 and "recheck_unavailable" in denied.text
