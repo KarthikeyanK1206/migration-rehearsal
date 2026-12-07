@@ -1,0 +1,71 @@
+name: migration-rehearsal
+services:
+  db:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    command: ["postgres", "-c", "max_connections=80"]
+    environment:
+      POSTGRES_PASSWORD: ${MR_POSTGRES_PASSWORD:?Run make env}
+      MR_ADMIN_PASSWORD: ${MR_ADMIN_PASSWORD:?Run make env}
+      MR_REHEARSAL_PASSWORD: ${MR_REHEARSAL_PASSWORD:?Run make env}
+      MR_EXECUTOR_PASSWORD: ${MR_EXECUTOR_PASSWORD:?Run make env}
+      MR_READER_PASSWORD: ${MR_READER_PASSWORD:?Run make env}
+      MR_CONTROL_PASSWORD: ${MR_CONTROL_PASSWORD:?Run make env}
+      MR_FIXTURE_ROWS: ${MR_FIXTURE_ROWS:-50000}
+    ports:
+      - "127.0.0.1:${MR_DB_PORT:-54329}:5432"
+    volumes:
+      - state:/var/lib/postgresql
+      - ./deploy:/mr/deploy:ro
+      - ./migrations/control:/mr/control:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MR_DB_HOST: db
+      MR_DB_PORT: "5432"
+      MR_ORIGIN: http://localhost:${MR_PORT:-8000}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      MR_MODEL: ${MR_MODEL:-}
+      MR_DOLLAR_CAP: ${MR_DOLLAR_CAP:?Set MR_DOLLAR_CAP in .env}
+      MR_APPROVER_TOKEN: ${MR_APPROVER_TOKEN:?Run make env}
+      MR_CSRF_SECRET: ${MR_CSRF_SECRET:?Run make env}
+      MR_ADMIN_PASSWORD: ${MR_ADMIN_PASSWORD:?Run make env}
+      MR_REHEARSAL_PASSWORD: ${MR_REHEARSAL_PASSWORD:?Run make env}
+      MR_EXECUTOR_PASSWORD: ${MR_EXECUTOR_PASSWORD:?Run make env}
+      MR_READER_PASSWORD: ${MR_READER_PASSWORD:?Run make env}
+      MR_CONTROL_PASSWORD: ${MR_CONTROL_PASSWORD:?Run make env}
+      MR_FIXTURE_ROWS: ${MR_FIXTURE_ROWS:-50000}
+      MR_LOCK_TIMEOUT_MS: ${MR_LOCK_TIMEOUT_MS:-400}
+      MR_STATEMENT_TIMEOUT_MS: ${MR_STATEMENT_TIMEOUT_MS:-10000}
+      MR_BATCH_SIZE: ${MR_BATCH_SIZE:-2500}
+      MR_MAX_OUTPUT_TOKENS: ${MR_MAX_OUTPUT_TOKENS:-1200}
+      MR_DEADLINE_SECONDS: ${MR_DEADLINE_SECONDS:-360}
+      MR_ITERATIONS: ${MR_ITERATIONS:-12}
+      MR_TOOL_CALLS: ${MR_TOOL_CALLS:-40}
+      MR_MODEL_CALLS: ${MR_MODEL_CALLS:-20}
+      MR_RATE_PER_MINUTE: ${MR_RATE_PER_MINUTE:-6}
+      MR_WORKERS: ${MR_WORKERS:-3}
+      MR_MEMORY: ${MR_MEMORY:-true}
+      MR_LEDGER_PATH: ${MR_LEDGER_PATH:-/workspace/evals/results/ledger.jsonl}
+    ports:
+      - "127.0.0.1:${MR_PORT:-8000}:8000"
+    volumes:
+      - ./deploy/fixtures:/workspace/deploy/fixtures:ro
+      - ./evals/results:/workspace/evals/results
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).close()"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+volumes:
+  # CAP:deploy
+  state:
+

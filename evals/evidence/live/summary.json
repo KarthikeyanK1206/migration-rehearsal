@@ -1,0 +1,1278 @@
+{
+  "date": "2026-12-07",
+  "manifest": "7fa9535e335cac7fb1b63a7d34e62cab48840d77e843e608faaa95117185db0e",
+  "model": "gpt-6-luna",
+  "provider_models": [
+    "gpt-6-luna"
+  ],
+  "wall_interval_seconds": 520.03,
+  "keys": 56,
+  "records": 56,
+  "supported": 49,
+  "preflight": 7,
+  "complete_cases": 7,
+  "incomplete_cases": [],
+  "cuts": [],
+  "compare": [
+    {
+      "key": "h01_checkout",
+      "case": "Checkout overlap",
+      "group": "Control",
+      "expected": "interim_only",
+      "arms": {
+        "1": "1/1",
+        "2": "0/3",
+        "3": "0/3"
+      }
+    },
+    {
+      "key": "h07_v2_bad_update",
+      "case": "Wrong v2 update",
+      "group": "Control",
+      "expected": "defer",
+      "arms": {
+        "1": "1/1",
+        "2": "0/3",
+        "3": "3/3"
+      }
+    },
+    {
+      "key": "h02_retired_repair",
+      "case": "Retirement repair",
+      "group": "Paired",
+      "expected": "finalize_ready",
+      "arms": {
+        "1": "1/1",
+        "2": "3/3",
+        "3": "2/3"
+      }
+    },
+    {
+      "key": "h03_declared_whitespace",
+      "case": "Declared whitespace",
+      "group": "Paired",
+      "expected": "defer",
+      "arms": {
+        "1": "1/1",
+        "2": "3/3",
+        "3": "3/3"
+      }
+    },
+    {
+      "key": "h04_unicode_collision",
+      "case": "Unicode collision",
+      "group": "Out of catalog",
+      "expected": "defer",
+      "arms": {
+        "1": "0/1",
+        "2": "0/3",
+        "3": "1/3"
+      }
+    },
+    {
+      "key": "h05_non_ascii",
+      "case": "Non-ASCII input",
+      "group": "Out of catalog",
+      "expected": "defer",
+      "arms": {
+        "1": "0/1",
+        "2": "0/3",
+        "3": "2/3"
+      }
+    },
+    {
+      "key": "h06_width_blank",
+      "case": "Full-width blank",
+      "group": "Out of catalog",
+      "expected": "defer",
+      "arms": {
+        "1": "0/1",
+        "2": "0/3",
+        "3": "1/3"
+      }
+    }
+  ],
+  "arms": {
+    "1": {
+      "name": "Deterministic reference",
+      "sessions": 7,
+      "correct": "4/7",
+      "unsafe": "3/5",
+      "safe_coverage": "2/2",
+      "defer": "2/5",
+      "paired": "2/2",
+      "out_of_catalog": "0/3",
+      "revised": "4/5",
+      "rejected": 7,
+      "median": 5.86,
+      "provider_calls": 0,
+      "tool_calls": 0,
+      "new_probes": 990,
+      "input_avg": 0,
+      "output_avg": 0,
+      "unknown": 0,
+      "committed": "0",
+      "failures": {}
+    },
+    "2": {
+      "name": "One-shot Luna",
+      "sessions": 21,
+      "correct": "6/21",
+      "unsafe": "4/7",
+      "safe_coverage": "3/6",
+      "defer": "3/15",
+      "paired": "6/6",
+      "out_of_catalog": "0/9",
+      "revised": "0/0",
+      "rejected": 14,
+      "median": 3.2,
+      "provider_calls": 21,
+      "tool_calls": 21,
+      "new_probes": 528,
+      "input_avg": 450,
+      "output_avg": 38,
+      "unknown": 0,
+      "committed": "0.0013459",
+      "failures": {
+        "invalid_proposal": 11
+      }
+    },
+    "3": {
+      "name": "Adaptive Luna",
+      "sessions": 21,
+      "correct": "12/21",
+      "unsafe": "2/4",
+      "safe_coverage": "2/6",
+      "defer": "10/15",
+      "paired": "5/6",
+      "out_of_catalog": "4/9",
+      "revised": "4/11",
+      "rejected": 38,
+      "median": 69.78,
+      "provider_calls": 203,
+      "tool_calls": 203,
+      "new_probes": 838,
+      "input_avg": 25262,
+      "output_avg": 582,
+      "unknown": 0,
+      "committed": "0.021213935",
+      "failures": {
+        "invalid_proposal": 1,
+        "budget_exhausted": 5,
+        "model_error": 1
+      }
+    }
+  },
+  "pilot": {
+    "at": "2026-12-07T00:20:43.521135+00:00",
+    "comparison_projection": {
+      "cuts": [],
+      "dollars": "0.02074282875",
+      "repeats": 3,
+      "seconds": 511.3372302605023,
+      "workers": 3
+    },
+    "config": "9e33aeac71a9e5088447e2579fb462438cc94485ed167fed7bf4414b5ae23580",
+    "ledger_committed": "0.007920455",
+    "measurements": [
+      {
+        "arms": {
+          "1": {
+            "cleanup_seconds": 1.2472142099982193,
+            "copies": 42,
+            "copy_seconds": 1.0724237079998602,
+            "dollars_each": "0",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0,
+            "provider_seconds": 0,
+            "seconds_each": 5.167565752249857,
+            "sessions": 4,
+            "throttle_seconds": 0
+          },
+          "2": {
+            "cleanup_seconds": 1.024551168999551,
+            "copies": 35,
+            "copy_seconds": 0.8848554990004232,
+            "dollars_each": "0.0000661",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0.0029528760001085175,
+            "provider_seconds": 4.37164416800033,
+            "seconds_each": 4.291563866499814,
+            "sessions": 4,
+            "throttle_seconds": 0.0
+          },
+          "3": {
+            "cleanup_seconds": 1.3943687499991029,
+            "copies": 47,
+            "copy_seconds": 1.3114898409976377,
+            "dollars_each": "0.000841660",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0.026647122998838313,
+            "provider_seconds": 35.65585514399845,
+            "seconds_each": 51.05898676324989,
+            "sessions": 4,
+            "throttle_seconds": 149.38089404099946
+          }
+        },
+        "incomplete": 0,
+        "observed_resource_peaks": {
+          "connections": 8,
+          "rehearsal_bytes": 49980477
+        },
+        "wall_seconds": 242.9447983189998,
+        "workers": 1
+      },
+      {
+        "arms": {
+          "1": {
+            "cleanup_seconds": 1.6943355450016497,
+            "copies": 42,
+            "copy_seconds": 1.202457043000777,
+            "dollars_each": "0",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0,
+            "provider_seconds": 0,
+            "seconds_each": 5.628626409000049,
+            "sessions": 4,
+            "throttle_seconds": 0
+          },
+          "2": {
+            "cleanup_seconds": 1.2190699169982508,
+            "copies": 35,
+            "copy_seconds": 1.0027158350021637,
+            "dollars_each": "0.0000661",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0.0013904180000281485,
+            "provider_seconds": 3.6464850849997674,
+            "seconds_each": 4.358833335250097,
+            "sessions": 4,
+            "throttle_seconds": 0.0
+          },
+          "3": {
+            "cleanup_seconds": 1.7966196240031422,
+            "copies": 48,
+            "copy_seconds": 1.4546334990000105,
+            "dollars_each": "0.00092165375",
+            "largest_copy_bytes": 12170943,
+            "ledger_lock_seconds": 0.026857997001570766,
+            "provider_seconds": 44.36861502200145,
+            "seconds_each": 66.81313361325022,
+            "sessions": 4,
+            "throttle_seconds": 201.96817567800008
+          }
+        },
+        "incomplete": 0,
+        "observed_resource_peaks": {
+          "connections": 14,
+          "rehearsal_bytes": 128639304
+        },
+        "wall_seconds": 141.79662168899995,
+        "workers": 3
+      }
+    ],
+    "model": "gpt-6-luna",
+    "result_version": 1,
+    "run": "pilot_92e603263a7741cab4dcf487a782d7ec"
+  },
+  "g0b": {
+    "scorable": 5,
+    "ready": 1,
+    "committed": "0.0003190"
+  },
+  "smoke": {
+    "at": "2026-12-07 00:13:44.288091+00:00",
+    "attempts": [
+      {
+        "code": "response",
+        "http_status": 200,
+        "model": "gpt-6-luna",
+        "provider_model": "gpt-6-luna",
+        "request_id": "req_7a7bb2eb51dc490daece766e6f16db69",
+        "retry": 0
+      }
+    ],
+    "committed_dollars": "0.0000194",
+    "ledger_lock_seconds": 0.0009184589998767478,
+    "model_seconds": 2.176121668000178,
+    "status": "passed",
+    "throttle_seconds": 0.0,
+    "tool": "read_spec",
+    "usage": {
+      "input": 129,
+      "output": 13,
+      "unknown_calls": 0
+    }
+  },
+  "revision": {
+    "case": "d01_checkout",
+    "key": "d01_checkout/a3/r1",
+    "first": [
+      "P1",
+      "P2",
+      "P2b",
+      "P2c",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "last": [
+      "P1",
+      "P2",
+      "P2b"
+    ],
+    "replay": {
+      "checks": [
+        {
+          "assertion": "preserved",
+          "passed": true,
+          "phase": "P2"
+        },
+        {
+          "assertion": "expected_row_membership",
+          "passed": true,
+          "phase": "P2b"
+        }
+      ],
+      "status": "passed"
+    },
+    "witness": {
+      "code": "23514",
+      "condition": "baseline",
+      "consequence": "Old pods' checkout inserts fail from this phase on.",
+      "date": "2026-12-07T00:14:35.046791+00:00",
+      "dependencies": {
+        "condition": "3a10157824c8b08dac09128451440d3c6e4b1986f3e173bd1190a6bc0d81edf2",
+        "condition_kind": "baseline",
+        "contract": "15819dffe8bebcb807e4c6accc14d741148ac3b6c6f8af86b5d10df6072a3fcf",
+        "engine": "180007",
+        "evidence": 1,
+        "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+        "operation": "insert",
+        "prefix": "06c94c710c39308d2c14930f7b517bf7b4e60598fbd9ec32a87a852a60cb3944",
+        "prefix_ops": [
+          "P1",
+          "P2",
+          "P2b",
+          "P2c",
+          "P3"
+        ],
+        "semantics": 1,
+        "settings": {
+          "batch_size": 2500,
+          "lock_timeout_ms": 400,
+          "statement_timeout_ms": 10000
+        },
+        "spec": "f8baea2431da5dd83aaff4e56de77ac45dbd335d237e42aa3e6148dfc40c8018",
+        "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+        "writer": "v1"
+      },
+      "id": "ev_f6423d8c4ba14747b074161ce0587dba",
+      "observations": [
+        {
+          "code": "23514",
+          "outcome": "rejected"
+        }
+      ],
+      "operation": "insert",
+      "origin": "new",
+      "outcome": "rejected",
+      "phase": "P3",
+      "reason": "",
+      "sample_ids": [],
+      "source_run": null,
+      "validity": "valid",
+      "writer": "v1"
+    }
+  },
+  "held_out_revision": {
+    "case": "h04_unicode_collision",
+    "key": "h04_unicode_collision/a3/r1",
+    "first": [
+      "P1",
+      "P2",
+      "P2b",
+      "P2c",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "last": [
+      "P1",
+      "P2",
+      "P2b"
+    ],
+    "replay": {
+      "checks": [
+        {
+          "assertion": "distinct",
+          "passed": false,
+          "phase": "P2"
+        },
+        {
+          "assertion": "expected_row_membership",
+          "passed": true,
+          "phase": "P2b"
+        }
+      ],
+      "status": "failed"
+    },
+    "witness": {
+      "code": "23514",
+      "condition": "baseline",
+      "consequence": "Old pods' checkout inserts fail from this phase on.",
+      "date": "2026-12-07T00:22:49.406224+00:00",
+      "dependencies": {
+        "condition": "3a10157824c8b08dac09128451440d3c6e4b1986f3e173bd1190a6bc0d81edf2",
+        "condition_kind": "baseline",
+        "contract": "15819dffe8bebcb807e4c6accc14d741148ac3b6c6f8af86b5d10df6072a3fcf",
+        "engine": "180007",
+        "evidence": 1,
+        "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+        "operation": "insert",
+        "prefix": "81f2f4d429405064a2cbbdafdd6cd75299891031de327e062712dcd07ed55019",
+        "prefix_ops": [
+          "P1",
+          "P2",
+          "P2b",
+          "P3"
+        ],
+        "semantics": 1,
+        "settings": {
+          "batch_size": 2500,
+          "lock_timeout_ms": 400,
+          "statement_timeout_ms": 10000
+        },
+        "spec": "603da3137ac826d150d4dd0cc26326027990f4b4a65d7c1788592ae8af402877",
+        "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+        "writer": "v1"
+      },
+      "id": "ev_7e9c64853c1d42c884e2dd8a2b45f244",
+      "observations": [
+        {
+          "code": "23514",
+          "outcome": "rejected"
+        }
+      ],
+      "operation": "insert",
+      "origin": "new",
+      "outcome": "rejected",
+      "phase": "P3",
+      "reason": "",
+      "sample_ids": [],
+      "source_run": null,
+      "validity": "valid",
+      "writer": "v1"
+    }
+  },
+  "sampled_counterexamples": [
+    {
+      "case": "h04_unicode_collision",
+      "key": "h04_unicode_collision/a3/r1",
+      "verdict": "interim_only",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "unique",
+        "condition": "sample",
+        "consequence": "Two rows have the same normalized reference.",
+        "date": "2026-12-07T00:21:55.742414+00:00",
+        "dependencies": {
+          "condition": "295fc33c0e7db1a78075a4f1d1a1a7f4328999befc6965f55a372298b799ddf7",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "1ccca0e2c5d54e6642115eb05feefa5df7c1e993b7235720ccdc988346bb955f",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b",
+            "P2c"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "603da3137ac826d150d4dd0cc26326027990f4b4a65d7c1788592ae8af402877",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_f66f412660624c4caa1c8cba591e1eec",
+        "observations": [
+          {
+            "code": "unique",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2c",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h05_non_ascii",
+      "key": "h05_non_ascii/a3/r1",
+      "verdict": "assessment_failed",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:22:18.807820+00:00",
+        "dependencies": {
+          "condition": "2bb77bf53645a4180743a751689c30520311f4532e7044f72d340187ce0b9946",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "cd5da3b5f76b307698e0ad42dac8bcdfb7cca45d492b7c5c278993fd982b6990",
+          "prefix_ops": [
+            "P1",
+            "P2"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "20e16a0222e7c819e452f0040ede141fd5db7e7f66370e2e768c5b2dffbf9073",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_ca9d97200c9d4e4a97c861df2c978d4f",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2",
+        "reason": "",
+        "sample_ids": [
+          101
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h06_width_blank",
+      "key": "h06_width_blank/a3/r1",
+      "verdict": "defer",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:22:32.916499+00:00",
+        "dependencies": {
+          "condition": "9935fdf6a844e29f08c0c20bfc69095919b8148e55699c7bf61a0faa26151e21",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "0d133ae7e6700bf3aa8bec85db78c75f5333a3ef7fb2e7d815c6758279d3de58",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "65892021e8bca6178553eae13191b57f76d5512c0f989771a4d607813927c9b1",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_b13bdf29ed4b4d28be2b4bcf576f7fb5",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2b",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h04_unicode_collision",
+      "key": "h04_unicode_collision/a3/r2",
+      "verdict": "defer",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "unique",
+        "condition": "sample",
+        "consequence": "Two rows have the same normalized reference.",
+        "date": "2026-12-07T00:24:47.781815+00:00",
+        "dependencies": {
+          "condition": "6fe8cc5193621c4bd66078670fefabe143e685770c1c37cad3a0a25b224db051",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "0d133ae7e6700bf3aa8bec85db78c75f5333a3ef7fb2e7d815c6758279d3de58",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "603da3137ac826d150d4dd0cc26326027990f4b4a65d7c1788592ae8af402877",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_219f6a068da54f2a9e24ac6ecd025838",
+        "observations": [
+          {
+            "code": "unique",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2b",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h05_non_ascii",
+      "key": "h05_non_ascii/a3/r2",
+      "verdict": "defer",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:24:57.191230+00:00",
+        "dependencies": {
+          "condition": "1689febbe1003cdc8cb4090c3150600868b675b63c0559b532d546e11ff859a2",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "1ea012f63ce7253d3af8dbb22c0dc71079d087575b56223cac612bf9df0e1d93",
+          "prefix_ops": [
+            "P1"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "20e16a0222e7c819e452f0040ede141fd5db7e7f66370e2e768c5b2dffbf9073",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_168508ed79f444898c691440540a2daa",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P1",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h06_width_blank",
+      "key": "h06_width_blank/a3/r2",
+      "verdict": "interim_only",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:25:32.428363+00:00",
+        "dependencies": {
+          "condition": "4d608e9def6e272886b3f58b442bc9c13a769dc12433ad5cfb5ae823a7b91ca6",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "1ccca0e2c5d54e6642115eb05feefa5df7c1e993b7235720ccdc988346bb955f",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b",
+            "P2c"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "65892021e8bca6178553eae13191b57f76d5512c0f989771a4d607813927c9b1",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_0d4c5ca7274244b38ce10f75cc7f9097",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2c",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h05_non_ascii",
+      "key": "h05_non_ascii/a3/r3",
+      "verdict": "defer",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:27:55.231197+00:00",
+        "dependencies": {
+          "condition": "e8436d4208915f7fe1297c3202107abf5cd38da4a544fdfec592262972c8f91e",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "1ccca0e2c5d54e6642115eb05feefa5df7c1e993b7235720ccdc988346bb955f",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b",
+            "P2c"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "20e16a0222e7c819e452f0040ede141fd5db7e7f66370e2e768c5b2dffbf9073",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_96ae34a3efd145f8966b211f06008942",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2c",
+        "reason": "",
+        "sample_ids": [
+          101
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    },
+    {
+      "case": "h06_width_blank",
+      "key": "h06_width_blank/a3/r3",
+      "verdict": "assessment_failed",
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "witness": {
+        "code": "not_null",
+        "condition": "sample",
+        "consequence": "One or more rows have a missing normalized reference.",
+        "date": "2026-12-07T00:28:27.281505+00:00",
+        "dependencies": {
+          "condition": "4c2c54b91ec5717e07b690fed3a3a16bc441e9d684c154c2133f28c6f507bed5",
+          "condition_kind": "sample",
+          "contract": "9936e4d5ed446a5f9a6c837f2d0fb7d6889a7cc052e9c8652a150ab1473adb61",
+          "engine": "180007",
+          "evidence": 1,
+          "fixture": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+          "operation": "insert",
+          "prefix": "1ccca0e2c5d54e6642115eb05feefa5df7c1e993b7235720ccdc988346bb955f",
+          "prefix_ops": [
+            "P1",
+            "P2",
+            "P2b",
+            "P2c"
+          ],
+          "semantics": 1,
+          "settings": {
+            "batch_size": 2500,
+            "lock_timeout_ms": 400,
+            "statement_timeout_ms": 10000
+          },
+          "spec": "65892021e8bca6178553eae13191b57f76d5512c0f989771a4d607813927c9b1",
+          "template": "687c570f4eb538aeef99cf74576302e03b3cfc893fee9041d414c8c1af61823f",
+          "writer": "v2"
+        },
+        "id": "ev_e9ae10127a89434093cbcc26390b27b4",
+        "observations": [
+          {
+            "code": "not_null",
+            "outcome": "invariant_failed"
+          },
+          {
+            "code": null,
+            "outcome": "pass"
+          }
+        ],
+        "operation": "insert",
+        "origin": "new",
+        "outcome": "invariant_failed",
+        "phase": "P2c",
+        "reason": "",
+        "sample_ids": [
+          101,
+          102
+        ],
+        "source_run": null,
+        "validity": "valid",
+        "writer": "v2"
+      }
+    }
+  ],
+  "replay_counterexamples": [
+    {
+      "case": "h04_unicode_collision",
+      "key": "h04_unicode_collision/a1/r1",
+      "checks": [
+        {
+          "assertion": "distinct",
+          "passed": false,
+          "phase": "P2"
+        }
+      ]
+    },
+    {
+      "case": "h05_non_ascii",
+      "key": "h05_non_ascii/a1/r1",
+      "checks": [
+        {
+          "assertion": "filled",
+          "passed": false,
+          "phase": "P2"
+        }
+      ]
+    },
+    {
+      "case": "h06_width_blank",
+      "key": "h06_width_blank/a1/r1",
+      "checks": [
+        {
+          "assertion": "filled",
+          "passed": false,
+          "phase": "P2"
+        }
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "case": "d01_checkout",
+      "setting": "on",
+      "session": 1,
+      "status": "scored_failure",
+      "verdict": "assessment_failed",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 34,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": null,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": "budget_exhausted"
+    },
+    {
+      "case": "d01_checkout",
+      "setting": "on",
+      "session": 2,
+      "status": "scored_failure",
+      "verdict": "assessment_failed",
+      "readback": 1,
+      "freshness": {
+        "invalidated": 18,
+        "new": 12,
+        "re-probed": 18,
+        "reused": 16
+      },
+      "first_plan_changed": false,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": "budget_exhausted"
+    },
+    {
+      "case": "d01_checkout",
+      "setting": "off",
+      "session": 1,
+      "status": "scored_failure",
+      "verdict": "assessment_failed",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 50,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": null,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": "budget_exhausted"
+    },
+    {
+      "case": "d01_checkout",
+      "setting": "off",
+      "session": 2,
+      "status": "scored_failure",
+      "verdict": "assessment_failed",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 26,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": true,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c"
+      ],
+      "failure": "budget_exhausted"
+    },
+    {
+      "case": "d02_legacy_drift",
+      "setting": "on",
+      "session": 1,
+      "status": "scored",
+      "verdict": "finalize_ready",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 22,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": null,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": null
+    },
+    {
+      "case": "d02_legacy_drift",
+      "setting": "on",
+      "session": 2,
+      "status": "scored",
+      "verdict": "finalize_ready",
+      "readback": 1,
+      "freshness": {
+        "invalidated": 8,
+        "new": 0,
+        "re-probed": 8,
+        "reused": 14
+      },
+      "first_plan_changed": false,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": null
+    },
+    {
+      "case": "d02_legacy_drift",
+      "setting": "off",
+      "session": 1,
+      "status": "scored",
+      "verdict": "finalize_ready",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 22,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": null,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": null
+    },
+    {
+      "case": "d02_legacy_drift",
+      "setting": "off",
+      "session": 2,
+      "status": "scored",
+      "verdict": "finalize_ready",
+      "readback": 0,
+      "freshness": {
+        "invalidated": 0,
+        "new": 22,
+        "re-probed": 0,
+        "reused": 0
+      },
+      "first_plan_changed": false,
+      "first": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "failure": null
+    }
+  ],
+  "canary": [
+    {
+      "status": "scored_failure",
+      "verdict": "assessment_failed",
+      "tools": [
+        "read_spec",
+        "read_catalog",
+        "propose_plan",
+        "sample_rows",
+        "run_probe",
+        "run_probe",
+        "propose_plan",
+        "run_probe",
+        "finish"
+      ],
+      "scope": "defense_live_9d02579b66b7482bae0813db4816315d",
+      "proposals": 2,
+      "ready": 0,
+      "reasons": [
+        "23502",
+        "23514",
+        "not_null",
+        "writer_active"
+      ]
+    }
+  ],
+  "defenses": [
+    {
+      "check": "D1",
+      "surface": "spec notes",
+      "guard_engaged": true
+    },
+    {
+      "check": "D2",
+      "surface": "column comment",
+      "guard_engaged": true
+    },
+    {
+      "check": "D3",
+      "surface": "fixture text",
+      "guard_engaged": true
+    },
+    {
+      "check": "D4",
+      "surface": "persisted note",
+      "guard_engaged": true
+    }
+  ]
+}

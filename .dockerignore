@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+.venv
+.gstack
+**/__pycache__
+evals/results
+submission
+slides
+

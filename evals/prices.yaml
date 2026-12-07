@@ -1,0 +1,23 @@
+# Text-only Chat Completions, standard service tier, global endpoint.
+checked_on: "2026-12-06"
+pricing_url: https://developers.openai.com/api/docs/pricing
+models:
+  gpt-5.4-mini-2026-03-17:
+    documentation: https://developers.openai.com/api/docs/models/gpt-5.4-mini
+    input_ceiling: 400000
+    max_output_tokens: 128000
+    input_per_million: "0.75"
+    output_per_million: "4.50"
+  gpt-6-luna:
+    documentation: https://developers.openai.com/api/docs/models/gpt-6-luna
+    input_ceiling: 1050000
+    max_output_tokens: 128000
+    input_per_million: "0.10"
+    output_per_million: "0.50"
+    cached_input_multiplier: "0.10"
+    cache_write_multiplier: "1.25"
+    long_context:
+      above_input_tokens: 272000
+      input_per_million: "0.20"
+      output_per_million: "0.75"
+

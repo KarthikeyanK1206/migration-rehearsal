@@ -1,0 +1,366 @@
+"""Loopback-only review and attestation forms for the disposable target."""
+
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime
+import hashlib
+import hmac
+import secrets
+import threading
+from urllib.parse import parse_qs, urlsplit
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+import psycopg
+from starlette.concurrency import run_in_threadpool
+
+from .config import ROOT
+from .consequences import STATE_NAMES
+from .controller import Controller
+from .db import Database
+from .errors import Problem, unavailable
+from .guards import Ledger
+from .identity import canonical
+from .spec import MAX_SPEC_BYTES
+from .store import ACTIVE, Store
+from .verifier import matrix, plan_diff
+
+PRESETS = {
+    "demo": ("Checkout rollout", "demo.yaml"),
+    "dual_update": ("v1 updates references", "dual_update.yaml"),
+}
+LABELS = {
+    "queued": "Queued", "running": "Rehearsing", "revalidating": "Revalidating",
+    "awaiting_approval": "Waiting for approval", "executing": "Applying approved changes",
+    "completed": "Assessment complete", "done": "Verified on target",
+    "rejected": "Rejected", "pending": "Waiting for review", "approved": "Approved",
+    "consumed": "Approval used", "stale": "Approval expired", "blocked": "Target fenced",
+    "failed": "Failed", "verification_failed": "Verification failed", "interrupted": "Interrupted",
+    "cap_reached": "Spend cap reached", "budget_exhausted": "Budget exhausted",
+    "deadline_exceeded": "Time limit reached", "ready": "Ready", "resetting": "Maintenance in progress",
+    "csrf_failed": "Form verification failed", "approver_denied": "Review authorization failed",
+}
+TARGET_LIMIT = "This rehearsal covers declared writer behaviors and synthetic inputs for orders."
+COOKIE = "mr_review"
+MAX_FORM = 45_000
+
+
+def label(state):
+    return LABELS.get(state, state.replace("_", " ").capitalize())
+
+
+def preset_content(key):
+    return (ROOT / "evals/scenarios" / PRESETS[key][1]).read_text()
+
+
+def decorate(result, declaration):
+    plans = result.get("plans", [])
+    first = plans[0] if plans else None
+    final = plans[-1] if plans else None
+    conditions = declaration.get("conditions", ["baseline"])
+    evidence = result.get("evidence", [])
+    lookup = {item["id"]: item for item in evidence}
+    changed = plan_diff(first, final)
+    for row in changed:
+        row["references"] = [(ref, lookup.get(ref)) for ref in row["citations"]]
+    return {
+        "first": first, "final": final, "final_matrix": matrix(final, first, evidence, conditions),
+        "first_matrix": matrix(first, final, evidence, conditions) if first != final else [],
+        "changed": changed, "evidence": evidence, "lookup": lookup,
+    }
+
+
+def create_app(settings, *, controller=None, worker=True):
+    store = controller.store if controller else Store(Database(settings))
+    controller = controller or Controller(store)
+    templates = Jinja2Templates(directory=ROOT / "app/templates")
+    templates.env.filters.update(state_label=label, safe_json=canonical)
+    templates.env.globals.update(sqlstates=STATE_NAMES, declared_limit=TARGET_LIMIT, active_states=(*ACTIVE, "executing"))
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        stop = threading.Event()
+        if worker:
+            thread = threading.Thread(target=controller.work, args=(stop,), name="migration-workflow", daemon=True)
+            thread.start()
+        try:
+            yield
+        finally:
+            if worker:
+                stop.set()
+                controller.pending.set()
+                await run_in_threadpool(thread.join, 5)
+
+    app = FastAPI(title="Migration Rehearsal", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
+    key = settings.csrf_secret.get_secret_value().encode()
+    expected_origin = urlsplit(settings.origin)
+
+    def token(nonce):
+        return hmac.new(key, nonce.encode(), hashlib.sha256).hexdigest()
+
+    def render(request, name, status=200, **context):
+        nonce = request.cookies.get(COOKIE)
+        created = not nonce or len(nonce) != 43 or not all(c.isascii() and (c.isalnum() or c in "-_") for c in nonce)
+        if created:
+            nonce = secrets.token_urlsafe(32)
+        # Hash-bound snapshot values and user input are redacted before Jinja autoescaping.
+        clean = store.redact(context)
+        response = templates.TemplateResponse(
+            request, name + ".html", {"csrf": token(nonce), **clean}, status_code=status,
+        )
+        if created:
+            response.set_cookie(COOKIE, nonce, httponly=True, samesite="strict", path="/")
+        return response
+
+    @app.middleware("http")
+    async def headers(request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; "
+            "img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        if not request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def error_view(request, exc):
+        return render(request, "error", exc.status, title=label(exc.code), error=exc.envelope())
+
+    @app.exception_handler(Problem)
+    async def problem_view(request, exc):
+        return error_view(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_view(request, _exc):
+        return error_view(request, Problem("invalid_form", "The request fields are invalid.", status=422))
+
+    @app.exception_handler(psycopg.Error)
+    async def db_error_view(request, _exc):
+        return error_view(request, unavailable())
+
+    def audit_refusal(code):
+        with suppress(psycopg.Error), store.connect() as conn:
+            store.event(conn, None, "form_refused", code=code)
+
+    async def form(request):
+        origin = request.headers.get("origin", "")
+        try:
+            observed = urlsplit(origin)
+            host = urlsplit("http://" + request.headers.get("host", ""))
+            accepted = (
+                observed.scheme == "http" and observed.hostname in {"localhost", "127.0.0.1"}
+                and not observed.path and not observed.query and not observed.fragment
+                and observed.username is None and observed.port == expected_origin.port
+                and host.hostname == observed.hostname and host.port == observed.port
+            )
+        except ValueError:
+            accepted = False
+        if not accepted:
+            await run_in_threadpool(audit_refusal, "csrf_failed")
+            raise Problem("csrf_failed", "The form must come from the local browser page.",
+                          "Open this service locally and reload the form.", status=403)
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/x-www-form-urlencoded":
+            raise Problem("invalid_form", "Use the browser form encoding.", status=422)
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > MAX_FORM:
+                raise Problem("invalid_form", "The request exceeded the form size limit.", status=422)
+        try:
+            data = parse_qs(raw.decode(), keep_blank_values=True, max_num_fields=12, strict_parsing=True,
+                            errors="strict")
+            if any(len(values) != 1 for values in data.values()):
+                raise ValueError("Duplicate fields")
+        except (UnicodeError, ValueError):
+            raise Problem("invalid_form", "The form contains invalid or duplicate fields.", status=422) from None
+        values = {name: item[0] for name, item in data.items()}
+        submitted = values.pop("csrf", "")
+        nonce = request.cookies.get(COOKIE, "")
+        if len(nonce) != 43 or not hmac.compare_digest(submitted.encode(), token(nonce).encode()):
+            await run_in_threadpool(audit_refusal, "csrf_failed")
+            raise Problem("csrf_failed", "Form expired. Reload the page and submit again.",
+                          "The review action was not recorded.", status=403)
+        return values
+
+    async def reviewer(values):
+        submitted_token = values.pop("approver_token", "")
+        if not hmac.compare_digest(submitted_token.encode(), settings.approver_token.get_secret_value().encode()):
+            await run_in_threadpool(audit_refusal, "approver_denied")
+            raise Problem("approver_denied", "The approver token did not match.",
+                          "Use the approver token in the local .env.", status=403)
+        name = values.get("reviewer", "").strip()
+        if not name or len(name) > 80 or any(not char.isprintable() for char in name):
+            raise Problem("invalid_form", "Enter a reviewer name up to 80 characters.", status=422)
+        return store.redact(name)
+
+    def new_page(request, source=None, problem=None, selected="demo"):
+        prepared = [{"id": key, "label": value[0], "yaml": preset_content(key)} for key, value in PRESETS.items()]
+        return render(request, "run_new", problem.status if problem else 200, title="New rehearsal",
+                      source=preset_content(selected) if source is None else source[:MAX_SPEC_BYTES],
+                      selected=selected, prepared=prepared, error=problem.envelope() if problem else None,
+                      model_ready=bool(settings.model and settings.api_key))
+
+    def run_page(request, run_id, problem=None, edited=None):
+        run = store.run_snapshot(run_id)
+        return render(request, "run", problem.status if problem else 200, title="Rehearsal",
+                      run=run, error=problem.envelope() if problem else None,
+                      edited=edited, variant=preset_content("dual_update"), **decorate(run["result"], run["declaration"]))
+
+    def approval_page(request, approval_id, problem=None):
+        view = controller.approvals.view(approval_id)
+        eligibility = view.pop("eligibility")
+        approval = view["approval"]
+        intent = approval["intent"]
+        status = problem.status if problem else 200
+        issue = problem or (eligibility.problem if approval["state"] == "pending" else None)
+        return render(request, "approval", status, title="Approval", **view,
+                      approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
+                      decision_error=issue.envelope() if issue else None,
+                      **decorate(intent["snapshot"], intent["spec"]))
+
+    def attestation_page(request, problem=None):
+        with store.connect() as conn:
+            records = store.attestations(conn, controller.target_id)
+            target = store.target(conn, controller.target_id)
+            pending = conn.execute("""
+                SELECT a.id FROM approvals a JOIN runs r ON r.id=a.run_id
+                WHERE r.target_id=%s AND a.state='pending' ORDER BY a.created_at LIMIT 50
+                """, (controller.target_id,)).fetchall()
+        return render(request, "attestation_new", problem.status if problem else 200, title="Writer retirement",
+                      records=records, target=target, pending=pending, error=problem.envelope() if problem else None)
+
+    @app.get("/")
+    def home(request: Request):
+        with store.connect() as conn:
+            target = store.target(conn, controller.target_id)
+            waiting = conn.execute("""
+                SELECT a.id,a.run_id,a.created_at,a.intent->>'verdict' AS verdict
+                FROM approvals a JOIN runs r ON r.id=a.run_id
+                WHERE a.state='pending' AND r.target_id=%s ORDER BY a.created_at LIMIT 30
+                """, (controller.target_id,)).fetchall()
+            recent = conn.execute("""
+                SELECT id,state,verdict,mode,updated_at FROM runs WHERE target_id=%s
+                ORDER BY updated_at DESC LIMIT 30
+                """, (controller.target_id,)).fetchall()
+            retirement = store.latest_attestation(conn, controller.target_id)
+        return render(request, "home", title="Overview", target=target, approvals=waiting,
+                      runs=recent, retirement=retirement)
+
+    @app.get("/healthz")
+    def health():
+        checks = store.db.checks(controller.target_id)
+        try:
+            Ledger(settings.ledger_path, settings.dollar_cap).audit()
+            checks["ledger"] = True
+        except Problem:
+            checks["ledger"] = False
+        checks["dollar_cap"] = settings.dollar_cap > 0
+        ok = all(checks.values())
+        body = {"status": "ready" if ok else "unavailable", "checks": checks,
+                "model": "configured" if settings.model and settings.api_key else "not configured"}
+        if not ok:
+            body["error"] = unavailable().envelope()
+        return JSONResponse(body, status_code=200 if ok else 503)
+
+    @app.get("/runs/new")
+    def new(request: Request, preset: str = "demo"):
+        selected = preset if preset in PRESETS else "demo"
+        return new_page(request, selected=selected)
+
+    @app.post("/runs/new")
+    async def start(request: Request):
+        fields = await form(request)
+        source = fields.get("specification", "")
+        mode = fields.get("mode", "live")
+        try:
+            if mode not in {"live", "local"}:
+                raise Problem("invalid_form", "Select a rehearsal mode.", status=422)
+            run_id = await run_in_threadpool(controller.start, source, mode=mode)
+        except Problem as exc:
+            return new_page(request, source, exc)
+        return RedirectResponse(f"/runs/{run_id}", status_code=303)
+
+    @app.get("/runs/{run_id}")
+    def run_detail(request: Request, run_id: str):
+        return run_page(request, run_id)
+
+    @app.get("/runs/{run_id}/status")
+    def status(request: Request, run_id: str):
+        with store.connect() as conn:
+            run = store.run(conn, run_id)
+            execution = conn.execute("""
+                SELECT e.id,e.progress,e.state FROM executions e JOIN approvals a ON a.id=e.approval_id
+                WHERE a.run_id=%s ORDER BY e.created_at DESC LIMIT 1
+                """, (run_id,)).fetchone()
+        return render(request, "partials/status", run={**run, "execution": execution})
+
+    @app.post("/runs/{run_id}/declarations")
+    async def declarations(request: Request, run_id: str):
+        fields = await form(request)
+        source = fields.get("specification", "")
+        try:
+            await run_in_threadpool(controller.edit, run_id, source)
+        except Problem as exc:
+            return await run_in_threadpool(run_page, request, run_id, exc, source[:MAX_SPEC_BYTES])
+        return RedirectResponse(f"/runs/{run_id}", status_code=303)
+
+    @app.get("/approvals/{approval_id}")
+    def approval(request: Request, approval_id: str):
+        return approval_page(request, approval_id)
+
+    @app.post("/approvals/{approval_id}/{action}")
+    async def respond(request: Request, approval_id: str, action: str):
+        if action not in {"approve", "reject"}:
+            raise Problem("not_found", "Approval action was not found.", status=404)
+        fields = await form(request)
+        try:
+            name = await reviewer(fields)
+            reason = fields.get("reason", "").strip() if action == "reject" else None
+            if reason is not None and not 1 <= len(reason) <= 500:
+                raise Problem("invalid_form", "Enter a rejection reason up to 500 characters.", status=422)
+            await run_in_threadpool(controller.approvals.respond, approval_id, name, reject_reason=reason)
+        except Problem as exc:
+            # Auth failures must not refresh or expire a pending approval.
+            if exc.status == 403:
+                return error_view(request, exc)
+            return await run_in_threadpool(approval_page, request, approval_id, exc)
+        controller.pending.set()
+        return RedirectResponse(f"/approvals/{approval_id}", status_code=303)
+
+    @app.get("/attestations/new")
+    def attestation(request: Request):
+        return attestation_page(request)
+
+    @app.post("/attestations/new")
+    async def retire(request: Request):
+        values = await form(request)
+        try:
+            name = await reviewer(values)
+            if values.get("writer") != "v1" or values.get("confirm") != "yes":
+                raise Problem("invalid_attestation", "Select v1 and affirm the retirement statement.", status=422)
+            try:
+                since = datetime.fromisoformat(values.get("since", ""))
+            except ValueError:
+                raise Problem("invalid_attestation", "Enter an ISO date and time with a UTC offset.", status=422) from None
+            await run_in_threadpool(controller.attest, name, since)
+        except Problem as exc:
+            return await run_in_threadpool(attestation_page, request, exc)
+        return RedirectResponse("/attestations/new", status_code=303)
+
+    @app.post("/attestations/{attestation_id}/revoke")
+    async def revoke(request: Request, attestation_id: str):
+        values = await form(request)
+        try:
+            name = await reviewer(values)
+            await run_in_threadpool(controller.attest, name, None, revoke=attestation_id)
+        except Problem as exc:
+            return await run_in_threadpool(attestation_page, request, exc)
+        return RedirectResponse("/attestations/new", status_code=303)
+
+    return app
+

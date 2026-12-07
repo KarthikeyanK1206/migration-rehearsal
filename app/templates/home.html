@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Overview</h1>
+<section aria-labelledby="waiting">
+  <h2 id="waiting">Pending approvals</h2>
+  {% if approvals %}
+  <table>
+    <caption class="sr">Approvals waiting to be reviewed</caption>
+    <thead><tr><th scope="col">Request</th><th scope="col">Plan</th><th scope="col">Requested</th></tr></thead>
+    <tbody>{% for item in approvals %}
+    <tr><td><a href="/approvals/{{ item.id }}">{{ item.id[:16] }}</a></td>
+      <td><code>{{ item.verdict }}</code></td><td><time>{{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</time></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}
+  <p>No requests are waiting for approval.</p>
+  {% endif %}
+</section>
+<section aria-labelledby="target-title">
+  <h2 id="target-title">Disposable target</h2>
+  <p><strong>orders on <code>{{ target.id }}</code></strong>
+    · {{ target.state|state_label }} · <code>{{ target.state }}</code> · generation {{ target.generation }}</p>
+  <p>{% if target.prefix %}{{ target.prefix|join(', ') }} applied.{% else %}P0 initial schema.{% endif %}
+    {% if 'P5' in target.prefix %}NOT NULL enforced.
+    {% elif retirement and retirement.action == 'retire' %}v1 retirement recorded. Finalize can be rehearsed.
+    {% else %}Enforcement waits for a v1 retirement attestation.{% endif %}</p>
+</section>
+<section aria-labelledby="recent">
+  <h2 id="recent">Recent rehearsals</h2>
+  {% if runs %}
+  <table>
+    <caption class="sr">Recent rehearsal runs</caption>
+    <thead><tr><th scope="col">Run</th><th scope="col">Mode</th><th scope="col">State</th><th scope="col">Verdict</th></tr></thead>
+    <tbody>{% for run in runs %}<tr>
+      <td><a href="/runs/{{ run.id }}">{{ run.id[:16] }}</a></td><td>{{ run.mode }}</td>
+      <td>{{ run.state|state_label }}</td><td><code>{{ run.verdict or '—' }}</code></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>No rehearsals yet.</p>{% endif %}
+  <p><a class="button primary" href="/runs/new">Start rehearsal</a></p>
+</section>
+{% endblock %}

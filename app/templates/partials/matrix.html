@@ -1,0 +1,37 @@
+{% macro grid(rows, version) %}
+{% if rows %}
+<div class="matrix-scroll" role="region" aria-label="Writer compatibility for plan {{ version }}" tabindex="0">
+<table class="matrix">
+  <caption>Writer compatibility · plan {{ version }}</caption>
+  <thead><tr><th scope="col">Phase</th><th scope="col">v1 insert</th><th scope="col">v1 update</th>
+    <th scope="col">v2 insert</th><th scope="col">v2 update</th></tr></thead>
+  <tbody>{% for row in rows %}
+  <tr {% if row.historic %}class="historical"{% endif %}>
+    <th scope="row"><code>{{ row.phase }}</code> {{ row.title }}
+      {% if row.historic %}<span class="detail">Applied while v1 was active</span>{% endif %}</th>
+    {% for cell in row.cells %}
+    <td class="{{ cell.outcome }}">
+      {% if cell.outcome == 'structural' %}{{ cell.label }}
+      {% elif cell.outcome == 'untested' %}○ Untested
+      {% elif cell.outcome == 'pass' %}✓ Pass
+        {% if cell.item and cell.item.code in ('legacy_drift','legacy_null') %}
+        <span class="detail">{{ cell.item.consequence }}</span>{% endif %}
+      {% elif cell.outcome == 'rejected' %}✕ Rejected
+      {% elif cell.outcome == 'invariant_failed' %}✕ Invariant failed
+      {% else %}? Unknown{% endif %}
+      {% if cell.item and cell.item.code and cell.outcome not in ('pass','untested') %}
+      <span class="detail"><code>{{ cell.item.code }}</code> {{ sqlstates.get(cell.item.code,'') }}</span>
+      {% endif %}
+      {% if cell.tested is defined %}
+      <span class="detail">{{ cell.tested }}/{{ cell.required }} required{% if cell.fails %} · {{ cell.fails }} observed failures{% endif %}</span>
+      {% endif %}
+      {% if cell.exploratory %}<span class="detail">Worst result from an exploratory condition</span>{% endif %}
+      {% if cell.get('items', []) %}<span class="detail">
+        {% for item in cell['items'] %}
+        <a href="#{{ item.id }}" aria-label="Evidence {{ item.condition }} for {{ row.phase }} {{ item.writer }} {{ item.operation }}">{{ item.condition }}</a>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      </span>{% endif %}
+    </td>{% endfor %}
+  </tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+{% endmacro %}

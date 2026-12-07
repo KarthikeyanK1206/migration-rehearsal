@@ -1,0 +1,6 @@
+Image postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+NOTICE:  G0(a) SQLSTATE 23514
+NOTICE:  G0(b) SQLSTATE 23502
+NOTICE:  G0(c) SQLSTATE 55P03
+G0(d) template copy succeeded in 58 ms with 50000 rows
+G0 passed on PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) at 2026-12-06T23:26:54Z

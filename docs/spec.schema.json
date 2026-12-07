@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "Writer": {
+      "additionalProperties": false,
+      "properties": {
+        "insert": {
+          "maxLength": 48,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z_0-9]*$",
+          "title": "Insert",
+          "type": "string"
+        },
+        "update": {
+          "maxLength": 48,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z_0-9]*$",
+          "title": "Update",
+          "type": "string"
+        }
+      },
+      "required": [
+        "insert",
+        "update"
+      ],
+      "title": "Writer",
+      "type": "object"
+    },
+    "Writers": {
+      "additionalProperties": false,
+      "properties": {
+        "v1": {
+          "$ref": "#/$defs/Writer"
+        },
+        "v2": {
+          "$ref": "#/$defs/Writer"
+        }
+      },
+      "required": [
+        "v1",
+        "v2"
+      ],
+      "title": "Writers",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "change": {
+      "default": "add_derived_required_column",
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z_0-9]*$",
+      "title": "Change",
+      "type": "string"
+    },
+    "table": {
+      "default": "orders",
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z_0-9]*$",
+      "title": "Table",
+      "type": "string"
+    },
+    "column": {
+      "default": "normalized_reference",
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z_0-9]*$",
+      "title": "Column",
+      "type": "string"
+    },
+    "source": {
+      "default": "reference",
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z_0-9]*$",
+      "title": "Source",
+      "type": "string"
+    },
+    "transform": {
+      "default": "lower_trim",
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z_0-9]*$",
+      "title": "Transform",
+      "type": "string"
+    },
+    "invariants": {
+      "items": {
+        "maxLength": 48,
+        "minLength": 1,
+        "pattern": "^[a-z][a-z_0-9]*$",
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 3,
+      "title": "Invariants",
+      "type": "array"
+    },
+    "conditions": {
+      "items": {
+        "maxLength": 48,
+        "minLength": 1,
+        "pattern": "^[a-z][a-z_0-9]*$",
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Conditions",
+      "type": "array"
+    },
+    "writers": {
+      "$ref": "#/$defs/Writers"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 1000,
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "invariants",
+    "writers"
+  ],
+  "title": "Spec",
+  "type": "object"
+}

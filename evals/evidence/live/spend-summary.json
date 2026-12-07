@@ -1,0 +1,54 @@
+{
+  "cap": "5.00",
+  "committed": "0.045390955",
+  "unresolved": 0,
+  "reservation_events": 440,
+  "bound_breaches": 0,
+  "outcomes": {
+    "billed": 440
+  },
+  "accounts": {
+    "defense": {
+      "committed": "0.001316860",
+      "outcomes": {
+        "billed": 11
+      }
+    },
+    "evaluation": {
+      "committed": "0.022559835",
+      "outcomes": {
+        "billed": 224
+      }
+    },
+    "g0b": {
+      "committed": "0.0003190",
+      "outcomes": {
+        "billed": 5
+      }
+    },
+    "memory": {
+      "committed": "0.008161720",
+      "outcomes": {
+        "billed": 74
+      }
+    },
+    "pilot": {
+      "committed": "0.007582055",
+      "outcomes": {
+        "billed": 76
+      }
+    },
+    "qualification": {
+      "committed": "0.0000194",
+      "outcomes": {
+        "billed": 1
+      }
+    },
+    "workflow": {
+      "committed": "0.005432085",
+      "outcomes": {
+        "billed": 49
+      }
+    }
+  }
+}

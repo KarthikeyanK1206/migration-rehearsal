@@ -1,0 +1,16 @@
+<details class="untrusted">
+  <summary>Untrusted data · spec, reasoning and persisted notes</summary>
+  {% if untrusted_spec %}<h3>Spec notes</h3><p>{{ untrusted_spec }}</p>{% endif %}
+  {% if untrusted_result.agent_text %}<h3>Model explanation</h3><ul>
+    {% for note in untrusted_result.agent_text %}<li>{{ note }}</li>{% endfor %}
+  </ul>{% endif %}
+  {% if untrusted_result.memory_used %}
+  <h3>Memory supplied to the model</h3><ul>{% for item in untrusted_result.memory_used %}
+  <li><code>{{ item.id[:16] }}</code> · {{ item.date or item.created_at }} ·
+    {% if item.source_run or item.run_id %}from <code>{{ (item.source_run or item.run_id)[:16] }}</code>{% else %}scoped memory{% endif %}
+    {% if item.body %}<span class="detail">{{ item.body|safe_json }}</span>
+    {% elif item.consequence %}<span class="detail">{{ item.consequence }}</span>{% endif %}
+  </li>{% endfor %}</ul>{% endif %}
+  {% if not untrusted_spec and not untrusted_result.agent_text and not untrusted_result.memory_used %}
+  <p>No untrusted text was recorded.</p>{% endif %}
+</details>

@@ -1,0 +1,28 @@
+<section id="run-status" class="status"
+  data-state="{{ run.state }}" data-poll="{% if run.state in active_states %}/runs/{{ run.id }}/status{% endif %}"
+  aria-live="polite" aria-label="Rehearsal status">
+  <p class="state"><strong>{{ run.state|state_label }}</strong> · <code>{{ run.state }}</code></p>
+  {% if run.state in ('running', 'queued', 'revalidating') %}
+  <p>{% if run.progress.activity %}{{ run.progress.activity|capitalize }} · {{ run.progress.wait_seconds }} s.
+     {% elif run.state == 'revalidating' %}Checking the latest bound inputs.
+     {% elif run.state == 'queued' %}Waiting for the rehearsal worker.
+     {% else %}Running checks on disposable copies.{% endif %}</p>
+  {% if run.progress.limits %}
+  <dl class="metrics">
+    {% for key, name in [('iterations','Iterations'),('tool_calls','Tool calls'),('model_calls','Model calls')] %}
+    <div><dt>{{ name }}</dt><dd>{{ run.progress[key] }}/{{ run.progress.limits[key] }}</dd></div>
+    {% endfor %}
+    <div><dt>Elapsed</dt><dd>{{ run.progress.elapsed_seconds }} s</dd></div>
+    <div><dt>Committed spend</dt><dd>${{ run.progress.spent }}</dd></div>
+    {% if run.progress.last_tool %}<div><dt>Last tool</dt><dd>{{ run.progress.last_tool }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+  {% elif run.state == 'executing' and run.execution %}
+  <p>Execution <code>{{ run.execution.id[:16] }}</code>
+    {% if run.execution.progress.current_phase %} · {{ run.execution.progress.current_phase }}{% endif %}
+    {% if run.execution.progress.checkpoint is not none and run.execution.progress.checkpoint is defined %}
+    · {{ run.execution.progress.rows }} rows changed at PK {{ run.execution.progress.checkpoint }}
+    {% endif %}</p>
+  {% endif %}
+  <p class="poll-message" hidden></p>
+</section>

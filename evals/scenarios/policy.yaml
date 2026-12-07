@@ -1,0 +1,11 @@
+policy_version: 1
+canonical: [P1, P2, P2b, P2c, P3, P4, P5]
+active: [P1, P2, P2b]
+conditions: [baseline, null_source, whitespace, ascii_collision, long]
+rules:
+  rejected_live_legacy_enforcement: keep_active_prefix
+  verified_active_prefix: interim_only
+  verified_full_prefix_with_retirement: finalize_ready
+  witnessed_failure_of_best_permitted_prefix: defer
+  missing_measurement: incorrect
+

@@ -1,0 +1,17 @@
+{% if evidence %}
+<details class="evidence">
+  <summary>Probe receipts ({{ evidence|length }})</summary>
+  <table>
+    <caption class="sr">Evidence, origin and validity</caption>
+    <thead><tr><th scope="col">Probe</th><th scope="col">Outcome</th><th scope="col">Origin</th><th scope="col">Validity</th></tr></thead>
+    <tbody>{% for item in evidence %}
+    <tr id="{{ item.id }}"><th scope="row"><code>{{ item.phase }}</code> · {{ item.writer }} {{ item.operation }}
+      <span class="detail">{{ item.condition }} · <code>{{ item.id[:15] }}</code></span></th>
+      <td>{{ item.outcome|replace('_',' ') }} {% if item.code %}· <code>{{ item.code }}</code>{% endif %}
+      {% if item.consequence %}<span class="detail">{{ item.consequence }}</span>{% endif %}</td>
+      <td>{{ item.origin }}</td><td>{{ item.validity }}
+      {% if item.reason %}<span class="detail">{{ item.reason }}</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</details>
+{% else %}<p>No probes yet.</p>{% endif %}

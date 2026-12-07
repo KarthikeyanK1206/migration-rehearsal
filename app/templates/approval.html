@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "partials/matrix.html" import grid %}
+{% block content %}
+{% set intent = approval.intent %}
+{% set bind = intent.binding %}
+<p class="crumb"><a href="/">Overview</a> / <a href="/runs/{{ run.id }}">Rehearsal</a></p>
+<header class="page">
+  <div>
+    <h1>{{ 'Interim' if intent.verdict == 'interim_only' else 'Finalize' }} plan {{ intent.version }} for orders</h1>
+    <p class="muted"><code>{{ approval.id }}</code> · <code>{{ bind.target }}</code> · generation {{ bind.target_generation }}</p>
+  </div>
+  <p class="state"><strong>{{ approval.state|state_label }}</strong> · <code>{{ approval.state }}</code></p>
+</header>
+<div class="decision">
+<p><strong>Controller verdict</strong> · <code>{{ intent.verdict }}</code></p>
+{% if intent.verdict == 'interim_only' %}
+<p>Expand and backfill. Enforcement waits for v1 retirement.
+{% if final and lookup.get(final.enforcement_reason) %}{% set reason = lookup[final.enforcement_reason] %}
+<a href="#{{ reason.id }}">{{ reason.phase }} · v1 insert · {{ reason.code }}</a>. {{ reason.consequence }}
+{% endif %}</p>
+{% else %}<p>Repair late NULLs and stale references, then enforce NOT NULL.</p>{% endif %}
+{% if approval.state == 'pending' %}
+<p><a href="#review-action">Review and decide</a></p>
+{% endif %}
+</div>
+{% if decision_error %}
+{% with error = decision_error %}{% include "partials/problem.html" %}{% endwith %}
+{% endif %}
+{% if approval.state == 'stale' %}
+<div class="notice error"><p><strong>Approval expired</strong></p>
+<ul>{% for _, change in approval.receipt.changed|default({})|items %}
+<li>{{ change.name }} changed from <code>{{ change.old }}</code> to <code>{{ change.new }}</code>.</li>
+{% endfor %}</ul>
+{% if successor %}<p><a href="/approvals/{{ successor.id }}">Review replacement request</a></p>
+{% elif run.state in active_states %}{% include "partials/status.html" %}
+{% else %}<p><a href="/runs/{{ run.id }}">View revalidation status</a></p>{% endif %}</div>
+{% elif approval.state == 'rejected' %}
+<div class="notice"><p>Rejected by {{ approval.receipt.reviewer }}. {{ approval.receipt.reason }}</p>
+<p><a href="/runs/{{ run.id }}#edit-title">Rehearse a revised declaration</a></p></div>
+{% elif execution %}
+{% if run.state in active_states %}{% include "partials/status.html" %}{% endif %}
+{% include "partials/execution.html" %}
+{% if execution.state == 'done' and intent.verdict == 'interim_only' %}
+<p><a href="/attestations/new">Attest v1 retirement when all old writers have stopped</a></p>
+{% endif %}
+{% endif %}
+<section aria-labelledby="planned-ops"><h2 id="planned-ops">What will run</h2>
+<p>{{ intent.delta|length }} scheduled {{ 'operation' if intent.delta|length == 1 else 'operations' }} ·
+  lock wait {{ bind.settings.lock_timeout_ms }} ms · statement timeout {{ bind.settings.statement_timeout_ms }} ms.</p>
+<table class="ops">
+<caption class="sr">Exact SQL and target deltas</caption>
+<thead><tr><th scope="col">Phase</th><th scope="col">Target action</th><th scope="col">SQL</th></tr></thead>
+<tbody>{% for step in intent.ops %}<tr>
+<th scope="row"><code>{{ step.phase }}</code><span class="detail">{{ step.title }}</span></th>
+<td>
+{% if execution and step.phase in execution.progress.done|default([]) %}Done
+{% elif execution and step.phase == execution.progress.current_phase %}
+  {{ 'Running' if execution.state == 'running' else ('Uncertain' if execution.progress.uncertain_operation else 'Failed') }}
+{% else %}{{ step.action }}{% endif %}
+{% if step.batch_size %}<span class="detail">Batch {{ step.batch_size }} · about {{ step.rows }} rows</span>{% endif %}</td>
+<td>{% for statement in step.sql %}<pre>{{ statement }}</pre>{% endfor %}</td>
+</tr>{% endfor %}</tbody></table>
+</section>
+<section aria-labelledby="decision-reason"><h2 id="decision-reason">Why this plan</h2>
+{% include "partials/diff.html" %}
+</section>
+<section aria-labelledby="bound-evidence"><h2 id="bound-evidence">Evidence</h2>
+{{ grid(final_matrix, final.version) }}
+{% if first_matrix %}<details><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
+{% include "partials/evidence.html" %}
+</section>
+<section aria-labelledby="binding"><h2 id="binding">Bound inputs</h2>
+<dl class="binding">
+{% for key, label in [('spec','Spec'),('contract_v1','v1 contract'),('contract_v2','v2 contract'),
+('fixture','Fixture'),('evidence','Evidence'),('attestations','Attestations'),('target_fingerprint','Target schema')] %}
+  <div><dt>{{ label }}</dt><dd><code>{{ bind[key][:12] }}</code></dd></div>{% endfor %}
+  <div><dt>Generation</dt><dd>{{ bind.target_generation }}</dd></div>
+</dl>
+{% if intent.attestations %}<ul>{% for item in intent.attestations %}
+<li><code>{{ item.id[:16] }}</code> {{ item.writer }} · {{ item.action }} · since {{ item.writer_since }}</li>
+{% endfor %}</ul>{% endif %}
+<p>{{ declared_limit }}</p>
+{% set untrusted_spec = run.declaration.notes if run.revision == approval.revision else '' %}
+{% set untrusted_result = intent.snapshot %}
+{% include "partials/untrusted.html" %}
+</section>
+{% if approval.state == 'pending' %}
+<section aria-labelledby="review-action"><h2 id="review-action">Record a decision</h2>
+<form method="post" action="/approvals/{{ approval.id }}/approve">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="fields"><div><label for="reviewer">Reviewer name</label>
+  <input id="reviewer" name="reviewer" required maxlength="80" autocomplete="name"></div>
+  <div><label for="approver">Approver token</label>
+  <input type="password" id="approver" name="approver_token" required maxlength="512" autocomplete="off"></div></div>
+  <label for="reason">Rejection reason (required for Reject)</label>
+  <textarea rows="3" id="reason" name="reason" maxlength="500"></textarea>
+  <div class="actions">
+    <button type="submit" class="primary" {% if not approval_enabled %}disabled aria-describedby="form-errors"{% endif %}>
+     {% if intent.verdict == 'interim_only' %}Approve and apply {{ intent.delta|length }} ops to {{ bind.target }}
+     {% else %}Approve and enforce NOT NULL on orders.normalized_reference{% endif %}
+    </button>
+    <button type="submit" formaction="/approvals/{{ approval.id }}/reject"
+       {% if not approval_enabled %}disabled aria-describedby="form-errors"{% endif %}>Reject</button>
+  </div>
+</form></section>
+{% endif %}
+{% endblock %}

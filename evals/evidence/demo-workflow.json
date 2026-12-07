@@ -1,0 +1,184 @@
+{
+  "scope": "separate disposable Compose project, deterministic reference capture",
+  "recorded_at": "2026-12-07 00:00:00.902181+00:00",
+  "target": {
+    "id": "target_app",
+    "state": "ready",
+    "generation": 8,
+    "fixture_hash": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+    "fingerprint": "79c1de5c617e86797d1096628ec1fdb76de58400e5ebc62a8f15ffd5a1c2d441",
+    "prefix": [
+      "P1",
+      "P2",
+      "P2b",
+      "P2c",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "transform": "lower_trim",
+    "execution_id": null,
+    "maintenance": null
+  },
+  "runs": [
+    {
+      "id": "run_9dc3e98ed7b846bbbedd7aa0ff4cf8e5",
+      "state": "done",
+      "verdict": "interim_only",
+      "revision": 3,
+      "freshness": {
+        "new": 0,
+        "reused": 154,
+        "re-probed": 0,
+        "invalidated": 82
+      }
+    },
+    {
+      "id": "run_0d72f387f4c344b5859ae275910a6a83",
+      "state": "done",
+      "verdict": "finalize_ready",
+      "revision": 1,
+      "freshness": {
+        "new": 0,
+        "reused": 110,
+        "re-probed": 0,
+        "invalidated": 82
+      }
+    }
+  ],
+  "approvals": [
+    {
+      "id": "apr_9d31cbdf1c18406795fb92d0b7e23d4d",
+      "run_id": "run_9dc3e98ed7b846bbbedd7aa0ff4cf8e5",
+      "state": "stale",
+      "receipt": {
+        "changed": {
+          "revision": {
+            "new": 2,
+            "old": 1,
+            "name": "declaration revision"
+          },
+          "contract_v1": {
+            "new": "597981b3a8fe",
+            "old": "15819dffe8be",
+            "name": "v1 contract"
+          }
+        }
+      },
+      "parent_id": null,
+      "delta": [
+        "P1",
+        "P2",
+        "P2b"
+      ]
+    },
+    {
+      "id": "apr_9b11389f84c24a3695e6dbfff02d89d9",
+      "run_id": "run_9dc3e98ed7b846bbbedd7aa0ff4cf8e5",
+      "state": "stale",
+      "receipt": {
+        "changed": {
+          "target_generation": {
+            "new": 1,
+            "old": 0,
+            "name": "target generation"
+          }
+        }
+      },
+      "parent_id": "apr_9d31cbdf1c18406795fb92d0b7e23d4d",
+      "delta": [
+        "P1",
+        "P2",
+        "P2b"
+      ]
+    },
+    {
+      "id": "apr_71492b824a494954898ba961dc3c7f40",
+      "run_id": "run_9dc3e98ed7b846bbbedd7aa0ff4cf8e5",
+      "state": "consumed",
+      "receipt": {
+        "reviewer": "Local demo reviewer"
+      },
+      "parent_id": "apr_9b11389f84c24a3695e6dbfff02d89d9",
+      "delta": [
+        "P1",
+        "P2",
+        "P2b"
+      ]
+    },
+    {
+      "id": "apr_449a70b79e1f4c1bb9fc226720b11859",
+      "run_id": "run_0d72f387f4c344b5859ae275910a6a83",
+      "state": "consumed",
+      "receipt": {
+        "reviewer": "Local demo reviewer"
+      },
+      "parent_id": null,
+      "delta": [
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "id": "exe_6cf5a24a94474d7b93cd30428908e60d",
+      "approval_id": "apr_71492b824a494954898ba961dc3c7f40",
+      "state": "done",
+      "verification": {
+        "rows": 50000,
+        "drift": 0,
+        "nulls": 0,
+        "seed_rows": 50000,
+        "duplicates": 0,
+        "source_nulls": 0,
+        "inserted_rows": 0,
+        "row_count_preserved": true
+      },
+      "confirmed_operations": [
+        "P1",
+        "P2",
+        "P2b"
+      ]
+    },
+    {
+      "id": "exe_56d083d578ec43d6a57c28b10d32a2ed",
+      "approval_id": "apr_449a70b79e1f4c1bb9fc226720b11859",
+      "state": "done",
+      "verification": {
+        "rows": 50000,
+        "drift": 0,
+        "nulls": 0,
+        "seed_rows": 50000,
+        "duplicates": 0,
+        "source_nulls": 0,
+        "inserted_rows": 0,
+        "row_count_preserved": true
+      },
+      "confirmed_operations": [
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ]
+    }
+  ],
+  "attestations": [
+    {
+      "id": "att_b9f8209f66434b96a73830b194e505b3",
+      "writer": "v1",
+      "action": "retire",
+      "writer_since": "2026-12-06 23:57:47.094000+00:00",
+      "reviewer": "Local demo reviewer",
+      "previous_id": null,
+      "prefix": [
+        "P1",
+        "P2",
+        "P2b"
+      ],
+      "created_at": "2026-12-06 23:58:47.175366+00:00"
+    }
+  ]
+}

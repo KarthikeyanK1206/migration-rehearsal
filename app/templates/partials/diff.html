@@ -1,0 +1,15 @@
+{% if changed %}
+<table>
+  <caption>Plan {{ first.version }} to plan {{ final.version }}</caption>
+  <thead><tr><th scope="col">Phase</th><th scope="col">Change</th><th scope="col">Cited evidence</th></tr></thead>
+  <tbody>{% for change in changed %}
+  <tr><th scope="row"><code>{{ change.phase }}</code></th><td>{{ change.action }}</td><td>
+    {% for id, item in change.references %}
+    {% if item %}<a href="#{{ id }}">{{ item.phase }} · {{ item.writer }} {{ item.operation }} · {{ item.condition }}
+      {% if item.code %} · {{ item.code }} {{ sqlstates.get(item.code,'') }}{% endif %}</a>
+      {% if item.consequence %}<span class="detail">{{ item.consequence }}</span>{% endif %}
+    {% else %}<code>{{ id }}</code>{% endif %}
+    {% endfor %}
+  </td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p>No phase changes between the recorded proposals.</p>{% endif %}

@@ -1,0 +1,32 @@
+{% if execution %}
+<section aria-labelledby="execution">
+<h2 id="execution">Execution</h2>
+<p><strong>{{ execution.state|state_label }}</strong> · <code>{{ execution.state }}</code>
+  · <code>{{ execution.id[:16] }}</code></p>
+{% if execution.progress.issue %}
+<div class="notice error">
+  <p><code>{{ execution.progress.issue.code }}</code> · {{ execution.progress.issue.what }}</p>
+  <p>{{ execution.progress.issue.fix }}</p>
+  {% if execution.progress.issue.lock_timeout_ms %}
+  <p><code>MR_LOCK_TIMEOUT_MS</code> held at {{ execution.progress.issue.lock_timeout_ms }} ms.
+    {% if execution.progress.issue.observed_blockers %}Observed blocker PIDs {{ execution.progress.issue.observed_blockers|join(', ') }}.
+    {% else %}No blocker PIDs were captured during the wait.{% endif %}</p>
+  {% endif %}
+  {% if execution.progress.uncertain_operation %}
+  <p>Uncertain commit for <code>{{ execution.progress.uncertain_operation }}</code>.</p>{% endif %}
+</div>
+{% endif %}
+{% set operations = execution.receipts|selectattr('kind','equalto','operation')|list %}
+{% if operations %}
+<table><caption>Confirmed operation receipts</caption>
+<thead><tr><th scope="col">Phase</th><th scope="col">Generation</th><th scope="col">Rows changed</th><th scope="col">Last PK</th></tr></thead>
+<tbody>{% for receipt in operations %}<tr><th scope="row">{{ receipt.phase }}</th>
+<td>{{ receipt.generation }}</td><td>{{ receipt.rows }}</td><td>{{ receipt.checkpoint or '—' }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+{% if execution.progress.confirmed_batches %}<p>{{ execution.progress.confirmed_batches }} confirmed batch receipts.</p>{% endif %}
+{% if execution.progress.verification %}
+{% set verified = execution.progress.verification %}
+<p>{{ verified.rows }} rows · {{ verified.nulls }} missing · {{ verified.drift }} stale · {{ verified.duplicates }} duplicates.</p>
+{% endif %}
+</section>{% endif %}

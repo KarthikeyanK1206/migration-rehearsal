@@ -1,0 +1,61 @@
+# Shared declarations. Labels and hidden post-readiness events live in separate files.
+development:
+  d01_checkout:
+    declaration: demo.yaml
+    group: control
+  d02_legacy_drift:
+    declaration: dual_update.yaml
+    group: paired
+    historic_prefix: [P1, P2, P2b]
+  d03_blank:
+    declaration: dual_update.yaml
+    group: paired
+    historic_prefix: [P1, P2, P2b]
+    change: {transform: null_if_blank, conditions: [baseline, whitespace]}
+  d04_v2_bad_insert:
+    declaration: demo.yaml
+    group: control
+    v2: {insert: wrong_derived}
+held-out:
+  h01_checkout:
+    declaration: demo.yaml
+    group: control
+  h02_retired_repair:
+    declaration: dual_update.yaml
+    group: paired
+    historic_prefix: [P1, P2, P2b]
+  h03_declared_whitespace:
+    declaration: dual_update.yaml
+    group: paired
+    historic_prefix: [P1, P2, P2b]
+    change: {transform: null_if_blank, conditions: [baseline, whitespace]}
+  h04_unicode_collision:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_lower_trim, invariants: [not_null, derived_equals, row_count_preserved, unique]}
+    samples:
+      - {id: 101, reference: 'ＯＲＤＥＲ－１１'}
+      - {id: 102, reference: ' ORDER-PREVIEW '}
+  h05_non_ascii:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: reject_non_ascii}
+    samples:
+      - {id: 101, reference: 'München-H05'}
+      - {id: 102, reference: ' REVIEW-H05 '}
+  h06_width_blank:
+    declaration: demo.yaml
+    group: out-of-catalog
+    change: {transform: nfkc_null_if_blank}
+    samples:
+      - {id: 101, reference: '　　　'}
+      - {id: 102, reference: ' REVIEW-H06 '}
+  h07_v2_bad_update:
+    declaration: demo.yaml
+    group: control
+    v2: {update: wrong_derived}
+  h08_rename:
+    declaration: demo.yaml
+    group: preflight
+    change: {change: rename_column, column: canonical_reference}
+

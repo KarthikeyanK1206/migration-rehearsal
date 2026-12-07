@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "partials/matrix.html" import grid %}
+{% block content %}
+<p class="crumb"><a href="/">Overview</a></p>
+<header class="page">
+  <div><h1>Rehearsal</h1>
+  <p class="muted"><code>{{ run.id }}</code> · orders on <code>{{ run.target_id }}</code> · revision {{ run.revision }}</p></div>
+  <span class="mode">{{ 'Deterministic reference' if run.mode == 'local' else 'Adaptive planner' }}</span>
+</header>
+{% include "partials/status.html" %}
+{% include "partials/problem.html" %}
+{% if run.verdict %}
+<section>
+  <h2>Verdict · <code>{{ run.verdict }}</code></h2>
+  {% if run.verdict == 'interim_only' %}
+  <p>Expand and backfill now. Schedule enforcement after the v1 writer retires.</p>
+  {% elif run.verdict == 'finalize_ready' %}
+  <p>The measured writer schedule supports repair and NOT NULL enforcement.</p>
+  {% elif run.verdict == 'defer' %}
+  <p>PostgreSQL observed a condition that blocks the permitted plan.</p>
+  {% elif run.verdict == 'unsupported' %}
+  <ul>{% for reason in run.result.unsupported %}<li>{{ reason }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if final and final.enforcement_reason and lookup.get(final.enforcement_reason) %}
+  {% set reason = lookup[final.enforcement_reason] %}
+  <p><a href="#{{ reason.id }}">{{ reason.phase }} · v1 insert · {{ reason.code }} {{ sqlstates.get(reason.code,'') }}</a>.
+    {{ reason.consequence }}</p>{% endif %}
+  {% if run.result.failure %}
+    {% with error = run.result.failure %}{% include "partials/problem.html" %}{% endwith %}
+  {% elif run.result.already_applied %}<p>The verified plan is already applied to this target.</p>{% endif %}
+  {% if run.result.deferral %}
+  <ul>{% for failure in run.result.deferral[:8] %}<li>
+    {% if failure.evidence_id %}<a href="#{{ failure.evidence_id }}"><code>{{ failure.code }}</code></a>
+    {% else %}<code>{{ failure.code }}</code>{% endif %} {{ failure.message or '' }}
+  </li>{% endfor %}</ul>{% endif %}
+  {% if run.state == 'awaiting_approval' %}
+    {% for a in run.approvals if a.state == 'pending' and a.revision == run.revision %}
+    <p><a class="button primary" href="/approvals/{{ a.id }}">Review approval request</a></p>{% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+{% set execution = run.execution %}{% include "partials/execution.html" %}
+{% if run.state == 'done' and run.verdict == 'interim_only' %}
+<p><a class="button" href="/attestations/new">Attest v1 retirement</a></p>
+{% endif %}
+{% if run.approvals %}
+<section aria-labelledby="approval-history">
+<h2 id="approval-history">Approval history</h2>
+<table><caption class="sr">Approval requests for this run</caption>
+<thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col">Bound inputs that changed</th></tr></thead>
+<tbody>{% for a in run.approvals %}
+<tr><td><a href="/approvals/{{ a.id }}">{{ a.id[:16] }}</a></td><td>{{ a.state|state_label }}</td>
+<td>{% for name, v in a.receipt.changed|default({})|items %}
+  {{ v.name }} {{ v.old }} → {{ v.new }}{% if not loop.last %}<br>{% endif %}
+  {% else %}—{% endfor %}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% if final %}
+<section aria-labelledby="writer-grid">
+<h2 id="writer-grid">Compatibility evidence</h2>
+{{ grid(final_matrix, final.version) }}
+{% if first_matrix %}<details><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
+{% set history = final.get('history', {}) %}
+{% if history.get('stats') %}
+<details><summary>Committed writer history</summary>
+<table>
+  <caption>Rows and derived-value debt after each writer phase</caption>
+  <thead><tr><th scope="col">Phase</th><th scope="col">Committed inserts</th><th scope="col">Missing before / after writes</th>
+  <th scope="col">Stale before / after writes</th></tr></thead>
+  <tbody>{% for phase in ['P0'] + final.ops if phase in history.stats %}
+  {% set row = history.stats[phase] %}
+  <tr><th scope="row"><code>{{ phase }}</code></th><td>{{ row.inserted }}</td>
+  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.nulls }} / {{ row.after_writers.nulls }}{% endif %}</td>
+  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.drift }} / {{ row.after_writers.drift }}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></details>
+{% endif %}
+</section>
+<section aria-labelledby="plan-diff"><h2 id="plan-diff">Plan changes</h2>{% include "partials/diff.html" %}</section>
+{% endif %}
+<section aria-labelledby="evidence-title"><h2 id="evidence-title">Evidence and memory</h2>
+{% if run.result.freshness %}
+<p>{{ run.result.freshness.new }} new · {{ run.result.freshness.reused }} reused ·
+  {{ run.result.freshness['re-probed'] }} re-probed · {{ run.result.freshness.invalidated }} invalidated.</p>
+{% endif %}
+{% include "partials/evidence.html" %}
+{% set untrusted_spec = run.declaration.notes %}
+{% set untrusted_result = run.result %}
+{% include "partials/untrusted.html" %}
+</section>
+{% if run.events %}
+<section aria-labelledby="timeline">
+<h2 id="timeline">Timeline</h2>
+<ol class="timeline">
+{% for event in run.events %}
+  <li><time>{{ event.created_at.strftime('%H:%M:%S UTC') }}</time>
+    <strong>{{ event.event|state_label }}</strong>
+    {% if event.data.plan_version %} · plan {{ event.data.plan_version }}{% endif %}
+    {% if event.data.name and event.event == 'tool_call' %} · <code>{{ event.data.name }}</code>{% endif %}
+    {% if event.data.failures %}<span class="detail">
+      {% for item in event.data.failures[:3] %}{{ item.phase or '' }} {{ item.code }}{% if not loop.last %}, {% endif %}{% endfor %}
+    </span>{% endif %}
+  </li>
+{% endfor %}</ol>
+</section>{% endif %}
+{% if run.state not in active_states %}
+<section aria-labelledby="edit-title">
+<h2 id="edit-title">Revise writer declarations</h2>
+<details {% if edited is not none %}open{% endif %}><summary>Edit declaration</summary>
+<form method="post" action="/runs/{{ run.id }}/declarations">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="variant">Prepared variant</label>
+  <select id="variant" data-presets data-target="revision">
+    <option value="">Use current declaration</option><option value="update">v1 also updates references</option>
+  </select>
+  <template id="preset-update">{{ variant }}</template>
+  <label for="revision">Updated declaration (YAML)</label>
+  <textarea id="revision" name="specification" rows="13" maxlength="12000" spellcheck="false"
+    {% if error %}aria-describedby="form-errors"{% endif %}>{{ edited if edited is not none else run.specification }}</textarea>
+  <button type="submit">Rehearse revised declaration</button>
+</form></details>
+</section>
+{% endif %}
+<p class="muted">{{ declared_limit }}</p>
+{% endblock %}

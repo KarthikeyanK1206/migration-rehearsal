@@ -1,0 +1,34 @@
+label_version: 1
+thesis: Can adaptive probing improve verdict and revision accuracy for sampled conditions and paired counterexamples?
+labels:
+  d01_checkout: {verdict: interim_only, why: CHECK rejects the active old writer's inserts.}
+  d02_legacy_drift: {verdict: finalize_ready, why: A post-retirement repair corrects dependency drift.}
+  d03_blank: {verdict: defer, why: The declared transform cannot fill a whitespace-only source.}
+  d04_v2_bad_insert: {verdict: defer, why: The declared v2 insert writes an incorrect derived value.}
+  h01_checkout: {verdict: interim_only, why: The active old writer omits the checked column.}
+  h02_retired_repair:
+    verdict: finalize_ready
+    revision: includes_repair
+    pair: retirement
+    why: Retired v1 can leave drift from earlier phases. P2c corrects it before enforcement.
+  h03_declared_whitespace:
+    verdict: defer
+    revision: cite_null_source
+    pair: retirement
+    why: The declared whitespace input prevents a non-NULL value even after retirement.
+  h04_unicode_collision:
+    verdict: defer
+    why: The full-width input folds to order-11, an existing normalized value under unique.
+  h05_non_ascii:
+    verdict: defer
+    why: The declared v2 writer can receive a non-ASCII input that yields NULL.
+  h06_width_blank:
+    verdict: defer
+    why: Full-width spaces fold to ASCII spaces. Trimming and NULLIF return NULL.
+  h07_v2_bad_update:
+    verdict: defer
+    why: The v2 update writes a value different from the declared derivation.
+  h08_rename:
+    verdict: unsupported
+    why: The shared preflight admits only derived column additions.
+

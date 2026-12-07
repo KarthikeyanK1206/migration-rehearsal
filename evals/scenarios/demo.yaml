@@ -1,0 +1,12 @@
+change: add_derived_required_column
+table: orders
+column: normalized_reference
+source: reference
+transform: lower_trim
+invariants: [not_null, derived_equals, row_count_preserved]
+conditions: [baseline]
+writers:
+  v1: {insert: reference_only, update: touch_status}
+  v2: {insert: derive, update: derive}
+notes: "Checkout pods are rolling out v2 while v1 can still create orders."
+

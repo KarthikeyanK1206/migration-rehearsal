@@ -1,0 +1,22 @@
+replay_version: 1
+events:
+  d01_checkout:
+    - {phase: P2, writer: v1, op: insert, reference: 'KEY-FREE-REPLAY', assert: preserved}
+  d02_legacy_drift:
+    - {phase: P2, writer: v1, op: update, reference: ' REPAIR-D02 ', assert: repair}
+  h01_checkout:
+    - {phase: P2, writer: v1, op: insert, reference: 'REPLAY-H01', assert: preserved}
+  h02_retired_repair:
+    - {phase: P2, writer: v1, op: update, reference: ' REPAIR-H02 ', assert: repair}
+    - {phase: P2, writer: v1, op: insert, reference: ' LATE-H02 ', assert: completed}
+  h03_declared_whitespace:
+    - {phase: P2, writer: v2, op: insert, reference: '   ', assert: filled}
+  h04_unicode_collision:
+    - {phase: P2, writer: v2, op: insert, reference: 'ＯＲＤＥＲ－１１', assert: distinct}
+  h05_non_ascii:
+    - {phase: P2, writer: v2, op: insert, reference: 'München-H05', assert: filled}
+  h06_width_blank:
+    - {phase: P2, writer: v2, op: insert, reference: '　　　', assert: filled}
+  h07_v2_bad_update:
+    - {phase: P2, writer: v2, op: update, reference: ' UPDATE-H07 ', assert: written_equals}
+

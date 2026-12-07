@@ -1,0 +1,10 @@
+{% if error %}
+<div class="notice error" id="form-errors" role="alert">
+  <p><code>{{ error.code }}</code> · {{ error.what }}</p>
+  {% if error.context.fields %}<ul>{% for field in error.context.fields %}
+  <li>{% if field is mapping %}<code>{{ field.field }}</code> · {{ field.problem|replace('_',' ') }}{% else %}{{ field }}{% endif %}</li>
+  {% endfor %}</ul>{% endif %}
+  {% if error.fix %}<p>{{ error.fix }}</p>{% endif %}
+  {% if error.trace_id %}<p>Trace <code>{{ error.trace_id }}</code></p>{% endif %}
+</div>
+{% endif %}
