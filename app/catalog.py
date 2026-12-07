@@ -81,6 +81,10 @@ def valid_order(ops):
             and ("P5" not in ops or "P4" in ops))
 
 
+def permitted_ops(retired):
+    return PHASES if retired else INTERIM
+
+
 def execute_operation(conn, phase, transform_name, batch_size, *,
                       before_commit: Callable = lambda *_: None,
                       after_commit: Callable = lambda *_: None,

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
 TOOL_SEMANTICS_VERSION = 1
 EVIDENCE_SCHEMA_VERSION = 1
+READINESS_PROOF_VERSION = 2
 EXECUTION_VERSION = 1
 RESULT_SCHEMA_VERSION = 1
 Secret = Annotated[SecretStr, Field(min_length=32, max_length=512)]

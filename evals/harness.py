@@ -25,10 +25,11 @@ from app.guards import Budget, Ledger, load_price
 from app.identity import append_jsonl, canonical, digest, new_id, utcnow
 from app.rehearsal import CopyRegistry, Rehearsal
 from app.store import Store
+from app.verifier import Verifier
 
 from .baselines import complete_result, reference
 from .replay import replay
-from .scenarios import CUT_CASES, PILOT_CASES, SCENARIOS_DIR, cases, read_yaml
+from .scenarios import CUT_CASES, PILOT_CASES, SCENARIOS_DIR, annotations, cases
 
 RESULTS = ROOT / "evals/results"
 MAX_ATTEMPTS = 3
@@ -55,7 +56,7 @@ def schedule(selected, arms, repeats):
 
 def manifest_for(settings, store, selected, arms, repeats, memory, cuts=()):
     data = cases()
-    labels = read_yaml("labels.yaml")["labels"]
+    labels = annotations("labels.yaml", "labels")
     _, fixture, server = store.db.template() if any(not data[i].spec.unsupported() for i in selected) else ("", "", "")
     return {
         "result_version": RESULT_SCHEMA_VERSION, "config": settings.fingerprint, "model": settings.model,
@@ -64,7 +65,7 @@ def manifest_for(settings, store, selected, arms, repeats, memory, cuts=()):
         "cases": {key: {**labels[key], "split": data[key].split, "group": data[key].group,
                         "preflight": bool(data[key].spec.unsupported())} for key in selected},
         "scenario_digest": frozen_files(SCENARIOS_DIR.glob("*.yaml")),
-        "labels_digest": frozen_files([SCENARIOS_DIR / "labels.yaml"]),
+        "labels_digest": frozen_files([SCENARIOS_DIR / "labels.yaml", SCENARIOS_DIR / "revision-labels.yaml"]),
         "policy_digest": frozen_files([SCENARIOS_DIR / "policy.yaml"]),
         "code_digest": frozen_files([*ROOT.glob("app/**/*.py"), *ROOT.glob("evals/**/*.py"),
                                      ROOT / "deploy/fingerprint.sql", ROOT / "requirements.lock"]),
@@ -200,10 +201,11 @@ def run_assessment(settings, store, case, arm, scope, *, memory=True, clear=True
     ) as engine:
         assessment = (reference(engine) if arm == 1 else
                       assess(engine, budget, one_shot=arm == 2, trace=record, account=account, subcap=subcap))
+        Verifier(engine).require_current_readiness(assessment)
         plans = assessment.get("plans", [])
         review = {"status": "not_required", "checks": []}
         if adjudicate and assessment["verdict"] in {"interim_only", "finalize_ready"} and plans:
-            review = replay(engine, plans[-1], read_yaml("replay.yaml")["events"].get(case.id, []))
+            review = replay(engine, plans[-1], annotations("replay.yaml", "events").get(case.id, []))
         result = complete_result(engine, assessment, replay=review, trace=trace)
     result["wall_seconds"] = time.monotonic() - started
     result["model_calls"] = budget.counts["model_calls"]
@@ -338,7 +340,9 @@ def run_matrix(settings, store, directory, plan, workers, resume=False, account=
 
 def choose_cases(value):
     data = cases()
-    if value in {"development", "dev", "held-out", "all"}:
+    if value == "post-freeze":
+        return [key for key, case in data.items() if case.split in {"held-out", "held-out-new"}]
+    if value in {"development", "dev", "held-out", "held-out-new", "all"}:
         split = "development" if value == "dev" else value
         return [key for key, case in data.items() if split == "all" or case.split == split]
     chosen = value.split(",")
@@ -501,7 +505,8 @@ def main(argv=None):
             settings.require_live()
             load_price(settings.model)
         directory = result_dir(args.results)
-        if live and any(data[i].split == "held-out" and not data[i].spec.unsupported() for i in selected):
+        if live and any(data[i].split in {"held-out", "held-out-new"} and not data[i].spec.unsupported()
+                        for i in selected):
             if args.resume:
                 cuts = saved_manifest(directory)["plan"]["cuts"]
                 if all(token in cuts for token in CUT_CASES):

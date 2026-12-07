@@ -156,6 +156,7 @@ class Rehearsal:
         self.current = {}
         self.previous = []
         self.sampled = {}
+        self.probed_samples = {}
         self.probe_stats = {"new": 0, "re-probed": 0, "reused": 0, "invalidated": 0}
         self.base_fingerprint = ""
         self.reused_keys = set()
@@ -369,6 +370,8 @@ class Rehearsal:
     def probe(self, prefix, request):
         phase = prefix[-1] if prefix else "P0"
         condition = self.condition(request)
+        if condition["name"] == "sample":
+            self.probed_samples[tuple(condition["row_ids"])] = condition
         cases = []
         connection = None
         setup_error = None

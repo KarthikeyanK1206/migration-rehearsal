@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import psycopg
 
 from . import catalog
-from .config import EVIDENCE_SCHEMA_VERSION, EXECUTION_VERSION, TOOL_SEMANTICS_VERSION
+from .config import EVIDENCE_SCHEMA_VERSION, EXECUTION_VERSION, READINESS_PROOF_VERSION, TOOL_SEMANTICS_VERSION
 from .errors import Problem
 from .fixture import fixture_hash
 from .identity import digest, new_id
@@ -42,7 +42,8 @@ def binding_fields(run, target, observed, attestations, result, settings, fixtur
         "plan": digest(plan), "evidence": digest([row for row in result.get("evidence", []) if row["validity"] == "valid"]),
         "attestations": attestation_key(attestations), "settings": settings.execution_settings(),
         "prefix": target["prefix"],
-        "semantics": [result.get("engine"), EVIDENCE_SCHEMA_VERSION, TOOL_SEMANTICS_VERSION, EXECUTION_VERSION],
+        "semantics": [result.get("engine"), EVIDENCE_SCHEMA_VERSION, TOOL_SEMANTICS_VERSION,
+                      EXECUTION_VERSION, READINESS_PROOF_VERSION],
     }
 
 

@@ -17,6 +17,14 @@ def read_yaml(name):
     return yaml.safe_load((SCENARIOS_DIR / name).read_text())
 
 
+def annotations(name, key):
+    original = read_yaml(name)[key]
+    revision = read_yaml(f"revision-{name}")[key]
+    if original.keys() & revision.keys():
+        raise ValueError(f"Revision entries overlap the original {name}.")
+    return {**original, **revision}
+
+
 @dataclass(frozen=True)
 class Case:
     id: str
@@ -29,8 +37,14 @@ class Case:
 
 def cases():
     all_cases = {}
-    for split, definitions in read_yaml("cases.yaml").items():
+    original = read_yaml("cases.yaml")
+    revision = read_yaml("revision-cases.yaml")
+    if original.keys() & revision.keys():
+        raise ValueError("Revision cases need a distinct split.")
+    for split, definitions in {**original, **revision}.items():
         for case_id, raw in definitions.items():
+            if case_id in all_cases:
+                raise ValueError(f"Duplicate case {case_id}.")
             base = parse_spec((SCENARIOS_DIR / raw["declaration"]).read_text()).model_dump()
             base.update(deepcopy(raw.get("change", {})))
             for writer in ("v1", "v2"):

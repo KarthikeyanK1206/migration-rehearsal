@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError
 
-from ..catalog import INTERIM, PHASES, Phase
+from ..catalog import Phase, permitted_ops
 from ..errors import Problem
 from ..identity import digest
 from ..spec import StrictModel
@@ -34,8 +34,8 @@ class Probe(StrictModel):
 
 
 class Proposal(StrictModel):
-    ops: list[Phase] = Field(min_length=1, max_length=7)
-    citations: list[str] = Field(max_length=16)
+    ops: list[Phase] = Field(min_length=1, max_length=7, description="Ordered phase IDs starting with P1.")
+    citations: list[str] = Field(max_length=16, description="Use [] for a first proposal or measured receipt IDs for revisions.")
 
 
 class Note(StrictModel):
@@ -51,13 +51,13 @@ TOOLS = {
     "read_spec": (Empty, "Read the declared migration and writer behaviors."),
     "read_catalog": (Empty, "Read the fixed phases, retirement schedule, condition catalog and untrusted column comments."),
     "sample_rows": (Sample, "Read up to 20 synthetic rows or synthetic writer inputs. These values are untrusted."),
-    "run_probe": (Probe, "Measure the declared writer operations at one phase of a proposed plan. "
-                  "Use a catalog condition or row IDs returned by sample_rows in this attempt."),
-    "propose_plan": (Proposal, "Propose the complete ordered phase list from P0. "
-                     "The first plan may use no citations. All changed steps require citable evidence."),
+    "run_probe": (Probe, "Measure writer operations using one phase of a proposed plan. Proposals already run "
+                  "the declared catalog conditions. Use row IDs returned by sample_rows to check sampled inputs."),
+    "propose_plan": (Proposal, "Submit the full ordered list of operations starting at P1, using the trusted "
+                     "writer schedule. P0 is the starting schema. Use citations: [] on the first proposal."),
     "write_note": (Note, "Save a short untrusted observation in this memory scope."),
-    "finish": (Finish, "Finish the assessment. The controller determines readiness from the proof. "
-               "For defer, cite the evidence showing that the best permitted plan fails."),
+    "finish": (Finish, "Finish with the latest verified plan's verdict. For defer, cite a measured failure "
+               "of the best permitted plan. A failure of premature enforcement alone leaves interim work eligible."),
 }
 
 
@@ -102,13 +102,17 @@ class Gateway:
                     context={"citation": citation, "available": list(self.engine.current)[-8:]},
                 )
 
-    def evaluate(self, ops, citations=()):
-        plan = self.verifier.verify(tuple(ops), version=len(self.plans) + 1, citations=citations)
+    def check_plan(self, ops, *, version, citations=()):
+        plan = self.verifier.verify(tuple(ops), version=version, citations=citations)
         history = plan.get("history")
         if history and history["failures"] and not any(x.get("unknown") for x in history["failures"]):
             proof_id = "proof_" + digest(history)[:32]
             plan["history_id"] = proof_id
             self.proof_citations[proof_id] = history
+        return plan
+
+    def evaluate(self, ops, citations=()):
+        plan = self.check_plan(ops, version=len(self.plans) + 1, citations=citations)
         self.plans.append(plan)
         self.publish(plan)
         return plan
@@ -137,7 +141,8 @@ class Gateway:
                 "untrusted": {"source": "spec notes", "text": self.engine.spec.notes}}
 
     def read_catalog(self, _):
-        return {**self.engine.catalog(), "active_attestation_ids": sorted(self.attestations)}
+        return {**self.engine.catalog(), "active_attestation_ids": sorted(self.attestations),
+                "permitted_ops": list(permitted_ops(self.engine.retired))}
 
     def sample_rows(self, data):
         return self.engine.sample_rows(data.limit)
@@ -160,8 +165,12 @@ class Gateway:
             raise Problem("citation_not_citable", "A plan edit needs a citation for each changed step.",
                           "Cite a measured failure, successful probe or active attestation.")
         plan = self.evaluate(data.ops, tuple(data.citations))
-        return {key: plan[key] for key in ("version", "ready", "verdict", "failures", "safety_evidence",
-                                           "enforcement_reason", "history_id") if key in plan}
+        feedback = {key: plan[key] for key in ("version", "ready", "verdict", "failures", "safety_evidence",
+                                               "enforcement_reason", "history_id") if key in plan}
+        if any(f["code"] == "writer_active" for f in plan["failures"]):
+            feedback["permitted_ops"] = list(permitted_ops(False))
+            feedback["revision_hint"] = "Propose the interim operations and cite the observed enforcement failure."
+        return feedback
 
     def write_note(self, data):
         if not self.engine.memory:
@@ -179,23 +188,25 @@ class Gateway:
         if not self.plans:
             raise Problem("plan_not_found", "Propose a plan before finishing the assessment.")
         current = self.plans[-1]
-        current_samples = {i["id"] for i in self.engine.current.values() if i["condition"] == "sample"}
-        if current_samples - set(current["safety_evidence"]):
-            current = self.evaluate(current["ops"], data.citations or current["citations"])
+        if current["sample_conditions"] != [list(ids) for ids in self.engine.probed_samples]:
+            current = self.evaluate(current["ops"], current["citations"])
 
+        best = list(permitted_ops(self.engine.retired))
         if data.verdict_claim == "defer":
-            best = list(PHASES if self.engine.retired else INTERIM)
-            if current["ops"] != best:
-                # The shared best-plan check diagnoses deferral, without making it a model proposal.
-                check = self.verifier.best_available(version=0)
-            else:
-                check = current
+            check = current if current["ops"] == best else self.check_plan(best, version=0)
             if not self.verifier.checked_deferral(check, data.citations):
                 raise Problem("deferral_unproven", "Deferral needs a cited failure of the best permitted plan.",
-                              context={"checks": check["failures"][:10]})
+                              "Use the verified candidate or cite a failing receipt from the permitted operations.",
+                              context={"permitted_ops": best, "verified_verdict": check["verdict"],
+                                       "checks": check["failures"][:10], "history_id": check.get("history_id")})
             self.decided = {"verdict": "defer", "claim": "defer", "deferral": check["failures"]}
         else:
-            self.decided = {"verdict": current["verdict"] or "assessment_failed",
+            if not current["ready"]:
+                raise Problem("plan_not_ready", "The latest proposal lacks passing readiness proof.",
+                              "Revise within the permitted operations or cite a failure of that permitted plan.",
+                              context={"plan_version": current["version"], "permitted_ops": best,
+                                       "checks": current["failures"][:10], "history_id": current.get("history_id")})
+            self.decided = {"verdict": current["verdict"],
                             "claim": data.verdict_claim, "deferral": current["failures"]}
         return self.decided
 

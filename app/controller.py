@@ -14,6 +14,7 @@ from .identity import new_id, utcnow
 from .rehearsal import CopyRegistry, Rehearsal
 from .spec import Spec, parse_spec
 from .store import ACTIVE, conflict
+from .verifier import Verifier
 from evals.baselines import complete_result, reference
 
 HALTS = (
@@ -263,6 +264,7 @@ class Controller:
                         attestations = (context["attestation_id"],) if context["attestation_id"] else ()
                         assessment = assess(engine, budget, adapter=self.adapter, attestations=attestations,
                                             publish=publish, trace=trace)
+                    Verifier(engine).require_current_readiness(assessment)
                     result = complete_result(engine, assessment)
             except (Problem, psycopg.Error) as exc:
                 result = {

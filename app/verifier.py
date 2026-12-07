@@ -4,7 +4,9 @@ from psycopg import Error
 
 from . import catalog
 from .consequences import consequence
+from .errors import Problem
 from .identity import digest
+from .spec import OPERATIONS
 
 
 class Verifier:
@@ -14,9 +16,11 @@ class Verifier:
     # CAP:verification
     def verify(self, ops, *, version, citations=()):
         engine = self.engine
+        samples = [list(ids) for ids in engine.probed_samples]
         plan = {"version": version, "ops": list(ops), "citations": list(citations),
                 "ready": False, "verdict": None, "failures": [], "safety_evidence": [],
-                "retired": engine.retired, "historic_prefix": list(engine.historic_prefix)}
+                "retired": engine.retired, "historic_prefix": list(engine.historic_prefix),
+                "sample_conditions": samples}
         if not catalog.valid_order(ops):
             plan["failures"] = [{"code": "invalid_plan", "message": "Use an ordered phase prefix starting with P1."}]
             return plan
@@ -27,12 +31,8 @@ class Verifier:
             prefix = ops[:length]
             for condition in engine.spec.conditions:
                 evidence.extend(engine.probe(prefix, {"catalog": condition}))
-            prefix_key = digest(list(prefix))
-            evidence.extend(
-                item for item in tuple(engine.current.values())
-                if item["condition"] == "sample" and item["dependencies"]["prefix"] == prefix_key
-                and engine.retire_schedule(item["phase"])[item["writer"]]
-            )
+            for ids in samples:
+                evidence.extend(engine.probe(prefix, {"from_sample": ids}))
 
         for item in evidence:
             if item["outcome"] != "pass":
@@ -80,8 +80,32 @@ class Verifier:
             item.setdefault("message", consequence(item["code"], item.get("writer"), item.get("operation")))
         return plan
 
-    def best_available(self, *, version):
-        return self.verify(catalog.PHASES if self.engine.retired else catalog.INTERIM, version=version)
+    # CAP:current_readiness
+    def require_current_readiness(self, assessment):
+        """Check that an eligible result still covers every sampled condition before publishing it."""
+        verdict = assessment["verdict"]
+        if verdict not in {"interim_only", "finalize_ready"}:
+            return
+        engine = self.engine
+        plans = assessment.get("plans", [])
+        plan = plans[-1] if plans else {}
+        if (not plan.get("ready") or plan.get("verdict") != verdict or plan.get("failures")
+                or plan.get("sample_conditions") != [list(ids) for ids in engine.probed_samples]):
+            raise Problem("approval_ineligible", "The final plan lacks current readiness proof.", status=409)
+
+        passed = {
+            digest(item["dependencies"]) for evidence_id in plan["safety_evidence"]
+            if (item := engine.current.get(evidence_id)) and item["condition"] == "sample"
+            and item["outcome"] == "pass" and item["validity"] == "valid"
+        }
+        for length in range(len(plan["ops"]) + 1):
+            prefix = tuple(plan["ops"][:length])
+            schedule = engine.retire_schedule(prefix[-1] if prefix else "P0")
+            for condition in engine.probed_samples.values():
+                for writer, active in schedule.items():
+                    if active and any(digest(engine.dependencies(prefix, writer, op, condition)) not in passed
+                                      for op in OPERATIONS):
+                        raise Problem("approval_ineligible", "A sampled condition lacks a passing receipt.", status=409)
 
     def checked_deferral(self, check, citations):
         if check["ready"] or any(failure.get("unknown") for failure in check["failures"]):

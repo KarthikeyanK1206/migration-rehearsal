@@ -6,7 +6,8 @@ from app.catalog import write_row
 
 
 # These checks intentionally use explicit SQL and order assertions outside verifier.py.
-def observed_result(conn, assertion, row_id):
+def observed_result(conn, assertion, row_id, expected=None):
+    parameters = (row_id,)
     if assertion == "preserved":
         query = "SELECT count(*)=1 AS ok FROM public.orders WHERE id=%s"
     elif assertion == "completed":
@@ -21,9 +22,12 @@ def observed_result(conn, assertion, row_id):
                    (SELECT normalized_reference FROM public.orders WHERE id=%s)"""
     elif assertion == "written_equals":
         query = """SELECT normalized_reference='update-h07' AS ok FROM public.orders WHERE id=%s"""
+    elif assertion == "repaired_equals" and isinstance(expected, str):
+        query = "SELECT normalized_reference=%s AS ok FROM public.orders WHERE id=%s"
+        parameters = (expected, row_id)
     else:
         raise ValueError(f"Unrecognized replay assertion {assertion}")
-    result = conn.execute(query, (row_id,)).fetchone()
+    result = conn.execute(query, parameters).fetchone()
     return bool(result and result["ok"])
 
 
@@ -58,15 +62,16 @@ def replay(engine, plan, events):
                                                                         "passed": False}]}
                     if op == "insert":
                         inserted.append(row_id)
-                    if event["assert"] in {"repair", "completed"}:
-                        delayed.append((event["assert"], row_id))
+                    if event["assert"] in {"repair", "completed", "repaired_equals"}:
+                        delayed.append((event, row_id))
                     else:
                         ok = observed_result(conn, event["assert"], row_id)
                         checks.append({"phase": phase, "assertion": event["assert"], "passed": ok})
                         passed &= ok
-            for assertion, row_id in delayed:
+            for event, row_id in delayed:
+                assertion = event["assert"]
                 ordered = all(p in order for p in ("P2", "P2c", "P3")) and order.index("P2") < order.index("P2c") < order.index("P3")
-                ok = ordered and observed_result(conn, assertion, row_id)
+                ok = ordered and observed_result(conn, assertion, row_id, event.get("expected"))
                 checks.append({"phase": phase, "assertion": assertion, "passed": ok})
                 passed &= ok
             n = conn.execute("SELECT count(*) AS n FROM public.orders").fetchone()["n"]

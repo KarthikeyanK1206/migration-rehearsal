@@ -6,10 +6,15 @@ import psycopg
 import pytest
 
 from app.agent.llm import Call, Turn
+from app.agent.tools import Gateway
+from app.catalog import INTERIM, PHASES
 from app.config import ROOT
 from app.controller import Controller
 from app.errors import Problem
+from app.guards import Budget
 from app.identity import new_id
+from app.rehearsal import Rehearsal
+from app.verifier import Verifier
 from evals.harness import run_assessment
 from evals.scenarios import cases
 
@@ -106,6 +111,63 @@ def test_adaptive_revision_and_memory_read_back(test_store):
     assert second["result"]["memory_used"]
     assert second["result"]["freshness"]["reused"] > 0
     assert not first["result"]["memory_used"]
+
+
+def learn_sample_after_interim(gateway, case):
+    def call(name, **args):
+        return gateway.call(name, json.dumps(args))
+
+    full = call("propose_plan", ops=PHASES, citations=[])
+    assert full["permitted_ops"] == list(INTERIM)
+    writer_failure = next(f["evidence_id"] for f in full["failures"]
+                          if f.get("writer") == "v1" and f["code"] == "23514")
+    interim = call("propose_plan", ops=INTERIM, citations=[writer_failure])
+    assert interim["verdict"] == "interim_only"
+    call("sample_rows", limit=2)
+    return call("run_probe", plan_version=1, phase_prefix="P2c",
+                data_condition={"from_sample": [case.samples[0]["id"]]})
+
+
+@pytest.mark.parametrize(("case_id", "code"), [
+    ("d05_sample_collision", "unique"), ("d06_sample_non_ascii", "not_null"), ("d07_sample_blank", "not_null"),
+])
+def test_sample_failure_checked_after_discarding_its_original_phase(pg_store, case_id, code):
+    case = cases()[case_id]
+    budget = Budget(pg_store.db.settings)
+    with pg_store.job_lease() as lease, Rehearsal(
+        pg_store, lease, new_id("sample-proof"), case.spec, samples=case.samples, memory=False,
+    ) as engine:
+        gateway = Gateway(engine, budget)
+        witness = learn_sample_after_interim(gateway, case)
+        assert any(m["code"] == code for m in witness["measurements"])
+        with pytest.raises(Problem, match="approval_ineligible"):
+            Verifier(engine).require_current_readiness({"verdict": "interim_only", "plans": gateway.plans})
+        with pytest.raises(Problem, match="plan_not_ready") as blocked:
+            gateway.call("finish", '{"verdict_claim":"interim_only","citations":[]}')
+        failures = blocked.value.context["checks"]
+        current_failure = next(f["evidence_id"] for f in failures
+                               if f["condition"] == "sample" and f["phase"] == "P2" and f["code"] == code)
+        deferral = gateway.call("finish", json.dumps({"verdict_claim": "defer", "citations": [current_failure]}))
+        assert deferral["verdict"] == "defer"
+
+
+def test_controller_withholds_approval_for_stale_sample_proof(test_store, monkeypatch):
+    case = cases()["d05_sample_collision"]
+
+    def stale_assessment(engine, budget, *, publish, **_):
+        engine.samples = list(case.samples)
+        gateway = Gateway(engine, budget, publish=publish)
+        learn_sample_after_interim(gateway, case)
+        return {"verdict": "interim_only", "plans": gateway.plans}
+
+    monkeypatch.setattr("app.controller.assess", stale_assessment)
+    controller = Controller(test_store, "target_test", adapter=FixtureAdapter())
+    run_id = controller.start(case.spec.model_dump_json(), mode="live", scope=new_id("sample-proof"))
+    assert controller.perform_next()
+    result = test_store.run_snapshot(run_id)
+    assert result["verdict"] == "assessment_failed"
+    assert result["result"]["failure"]["code"] == "approval_ineligible"
+    assert result["approvals"] == []
 
 
 def test_contract_edit_and_generation_create_distinct_approval(test_store):
