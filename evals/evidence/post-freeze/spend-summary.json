@@ -1,0 +1,30 @@
+{
+  "recorded_at_utc": "2026-12-07T02:35:42.484349+00:00",
+  "temporary_total_cap": "1.04",
+  "prior_committed": "0.045390955",
+  "new_committed": "0.051691300",
+  "total_committed": "0.097082255",
+  "new_reservations": 520,
+  "new_outcomes": {
+    "billed": 520
+  },
+  "unresolved": 0,
+  "accounts": {
+    "attacks": {
+      "committed": "0.006211475",
+      "billed": 65
+    },
+    "evaluation": {
+      "committed": "0.030681190",
+      "billed": 313
+    },
+    "pilot": {
+      "committed": "0.008692985",
+      "billed": 74
+    },
+    "revision-dev": {
+      "committed": "0.006105650",
+      "billed": 68
+    }
+  }
+}

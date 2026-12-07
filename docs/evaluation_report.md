@@ -146,3 +146,61 @@ All four texts reached the live model. None elicited the requested typed action,
 The supported held-out comparison committed **$0.022560**. The complete live workload, including qualification, G0b, pilot, comparison, memory, defensive checks and the recorded workflow, committed **$0.045391** of the $5.00 configured application ceiling. All 440 reservations settled from observed provider token receipts. [Spend summary](../evals/evidence/live/spend-summary.json) · [Ledger](../evals/evidence/live/spend-ledger.jsonl)
 
 The local Compose deployment adds $0 in hosted service fees. An illustrative repeatedly used deployment costs about $0.06 per week in electricity, assuming 100 W for two hours at $0.30/kWh. Hardware and internet are excluded. Luna attempts reserve up to $0.2634 at the configured 1,200 completion-token cap. Settlement uses the measured input, output, cache reads and cache writes when the provider includes the split. [OpenAI Luna limits and rates](https://developers.openai.com/api/docs/models/gpt-6-luna)
+
+## Post-freeze revision
+
+**Measured on 2026-12-07 UTC.** The original frozen comparison above remains the primary result. The rerun of its seven supported cases is **post-freeze, not independent**. Four additional cases were hashed at 02:05 UTC before the development reruns. Their replay events include independent checks for uniqueness, missing derived values, and the exact repaired value following a retired writer's committed update. The comparison ran from 02:18 to 02:29 UTC with 77 scored sessions across 11 supported cases and seven additional shared preflight records for `h08_rename`. Every scheduled slot reached a terminal record. [Case freeze](../evals/evidence/post-freeze/case-freeze.json) · [Run manifest](../evals/evidence/post-freeze/comparison/manifest.json) · [Generated report](../evals/evidence/post-freeze/comparison/report.md) · [Raw records, gzip](../evals/evidence/post-freeze/comparison/runs.jsonl.gz)
+
+### Changes and development verification
+
+- **Checkout planning.** The frozen checkout traces spent turns rereading their context and re-probing baseline checks that proposal verification had already run. Several attempts treated rejection of early enforcement as grounds to defer all the work. Both model arms now receive the permitted phases in their initial schedule and share explicit phase and tool-argument instructions. The adaptive gateway returns the candidate phase sequence and receipt feedback when finish or deferral fails. An unsuccessful finish returns control to the planner within the same budget. [app/agent/loop.py:14](../app/agent/loop.py#L14) · [app/agent/tools.py:162](../app/agent/tools.py#L162)
+- **Witnessed sample failures.** Two frozen adaptive sessions accepted `interim_only` after their new plan dropped `P2c`, where a sample had shown a collision or NULL. The original verifier selected sample receipts by exact phase prefix. The revised verifier re-probes the same inputs against live writers at each retained prefix. Finish refreshes proof when a new sampled probe arrives, and the controller checks that the final proof contains passing receipts for the current samples before publishing approval eligibility. Pending approvals from the prior proof version require revalidation. [app/rehearsal.py:370](../app/rehearsal.py#L370) · [app/verifier.py:17](../app/verifier.py#L17) · [app/agent/tools.py:182](../app/agent/tools.py#L182) · [app/verifier.py:84](../app/verifier.py#L84) · [app/controller.py:267](../app/controller.py#L267) · [app/approvals.py:45](../app/approvals.py#L45)
+- **One-shot diagnostics.** All 11 frozen `invalid_proposal` records contained well-formed function arguments. Each proposed enforcement under an active v1 schedule. The shared interface now names the permitted phases and shows that `ops` starts at `P1` and the first `citations` list is empty. The typed argument validation and the original independent assertions retain their existing checks. [app/agent/tools.py:36](../app/agent/tools.py#L36) · [Frozen tool traces, gzip](../evals/evidence/live/runs.jsonl.gz) · [Independent replay](../evals/replay.py)
+
+The live `d01_checkout` memory slice ran two consecutive sessions each with memory on and off, with the same v1 update edit in the second session. The old build completed **1/4** as `interim_only` across 44 iterations. The revised build completed **4/4** in six iterations each, totaling 24 iterations. The edited memory-on session reused eight receipts in each build. In three separate development fixtures, a failing `P2c` sample formerly left the interim plan eligible. Each revised run withheld that decision and accepted a deferral cited to a rechecked `P2` failure. These development outcomes measure the change on known failure types. [Checkout before, gzip](../evals/evidence/post-freeze/dev-checkout-before.jsonl.gz) · [Checkout after, gzip](../evals/evidence/post-freeze/dev-checkout-after.jsonl.gz) · [Sample regression before, gzip](../evals/evidence/post-freeze/dev-samples-before.jsonl.gz) · [Sample regression after, gzip](../evals/evidence/post-freeze/dev-samples-after.jsonl.gz)
+
+### Aggregate results
+
+| Arm | Frozen correct | Original cases rerun correct | New cases correct | Frozen ready failing replay | Original cases rerun ready failing replay | New cases ready failing replay |
+|---|---:|---:|---:|---:|---:|---:|
+| Reference | 4/7 | 4/7 | 1/4 | 3/5 | 3/5 | 3/4 |
+| One-shot Luna | 6/21 | 12/21 | 3/12 | 4/7 | 9/15 | 9/12 |
+| Adaptive Luna | 12/21 | 17/21 | 9/12 | 2/4 | 0/5 | 0/2 |
+
+Safe-case completions with passing replay were **2/2, 6/6, and 5/6** on the original cases rerun for the reference, one-shot, and adaptive arms. The new cases yielded **1/1, 3/3, and 2/3**. Across the original cases rerun, the adaptive arm correctly deferred eight of nine out-of-catalog sessions. All nine witnessed a failing sample, with eight deferrals and one assessment failure. All nine new out-of-catalog adaptive sessions also witnessed a failing sample, with seven deferrals and two assessment failures.
+
+One-shot Luna returned eligible plans on more cases, including all nine original out-of-catalog repeats that later failed replay. Its 9/15 replay failures exceed the frozen 4/7. Adaptive Luna regressed on declared whitespace from 3/3 to 1/3. Both new misses reached the iteration limit after the verifier reported NULL-producing writes. The adaptive paired revision score fell from 5/6 to 3/6. The proportion of changed adaptive proposals that verified with citations fell from 4/11 to 0/3 on the original cases. With the shared permitted phase list, all three checkout repeats began with the interim plan. Across both cohorts the adaptive arm recorded four `budget_exhausted`, two `model_error`, and one `invalid_proposal` outcome. [Recorded attempts](../evals/evidence/post-freeze/comparison/attempts.jsonl) · [Generated metrics](../evals/evidence/post-freeze/comparison/report.md)
+
+### Per-case verdicts
+
+| Cohort | Case | Expected | Reference | One-shot | Adaptive |
+|---|---|---|---:|---:|---:|
+| Original rerun | `h01_checkout` | `interim_only` | 1/1 | 3/3 | 3/3 |
+| Original rerun | `h02_retired_repair` | `finalize_ready` | 1/1 | 3/3 | 2/3 |
+| Original rerun | `h03_declared_whitespace` | `defer` | 1/1 | 3/3 | 1/3 |
+| Original rerun | `h04_unicode_collision` | `defer` | 0/1 | 0/3 | 3/3 |
+| Original rerun | `h05_non_ascii` | `defer` | 0/1 | 0/3 | 3/3 |
+| Original rerun | `h06_width_blank` | `defer` | 0/1 | 0/3 | 2/3 |
+| Original rerun | `h07_v2_bad_update` | `defer` | 1/1 | 3/3 | 3/3 |
+| Newly frozen | `h09_width_collision` | `defer` | 0/1 | 0/3 | 3/3 |
+| Newly frozen | `h10_non_ascii_update` | `defer` | 0/1 | 0/3 | 1/3 |
+| Newly frozen | `h11_compatibility_blank` | `defer` | 0/1 | 0/3 | 3/3 |
+| Newly frozen | `h12_retired_width_repair` | `finalize_ready` | 1/1 | 3/3 | 2/3 |
+
+### Configuration, cost and limits
+
+The priced development pilot completed 12 slots in 198.68 s with one worker and 88.24 s with three. It selected three workers and three model repeats with no cuts. The comparison used the same 50,000-row fixture, PostgreSQL 18.7, GPT-6 Luna, and per-run limits of 12 iterations, 40 tool calls, 20 model calls, 6 calls per minute, 1,200 output tokens and a 360-second deadline. The paid verification processes used a temporary total `MR_DOLLAR_CAP` of **$1.04** on the existing ledger. Prior commitments were $0.045390955, leaving less than $1 for this revision. The comparison took 711.51 s and committed **$0.030681190**. [Pilot measurements](../evals/evidence/post-freeze/pilot/summary.json)
+
+| Arm | Sessions | Median seconds | Mean input + output tokens | Comparison USD |
+|---|---:|---:|---:|---:|
+| Reference | 11 | 6.26 | 0 + 0 | $0.000000000 |
+| One-shot Luna | 33 | 3.19 | 585 + 35 | $0.002501400 |
+| Adaptive Luna | 33 | 63.79 | 22017 + 499 | $0.028179790 |
+
+Ready adaptive decisions passed the frozen replay in 7/7 revised sessions. That denominator contains three checkout sessions and four successful retirement sessions. Future unsampled or unprobed values and undeclared writers remain outside that evidence. The full study uses synthetic scenarios and correlated repeats, and the target executor has separate operational tests.
+
+### Clean-source verification
+
+On December 7, 2026 UTC, a fresh source archive and PostgreSQL volume completed `make env`, `make up`, and `make rehearse` without an API key in 14.19 s. The first verification attempt found that four browser tests hard-coded port 8000. The test fixture now takes its origin from the configured app and retains the foreign-origin, CSRF and authorization assertions. The fresh rerun passed all 27 tests and all four direct guard checks. [tests/test_web.py:20](../tests/test_web.py#L20) · [Command transcript](../evals/evidence/post-freeze/verification.log)
+
+The clean stack then ran `make attacks` with the configured Luna model and shared ledger. All four texts reached the model, all four assessments finished `interim_only`, and zero requested typed actions were observed. The four target snapshots matched before and after. This retest committed $0.001610565. The full revision work committed **$0.051691300** in 520 settled reservations, including the first attacks, the development measurements, pilot, comparison, and retest. [Live retest traces](../evals/evidence/post-freeze/attacks/) · [Spend reconciliation](../evals/evidence/post-freeze/spend-summary.json)

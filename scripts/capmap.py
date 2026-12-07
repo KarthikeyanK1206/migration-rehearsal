@@ -24,12 +24,16 @@ MAP = [
         ("budgets", "app/guards.py", "Budget"),
         ("spend", "app/guards.py", "Ledger"),
     ], "Restricted roles, no arbitrary tool access and durable accounting."),
+    ("Guardrails", "Current sampled proof before approval", [
+        ("current_readiness", "app/verifier.py", "Verifier.require_current_readiness"),
+        ("workflow", "app/controller.py", "Controller"),
+    ], "Rechecks probed inputs for each retained phase and live writer before publication."),
     ("Defensive evaluation", "Four guard regressions", [
         ("defensive_checks", "evals/defense/__main__.py", "check_defenses"),
     ], "Benign scoped canaries and observed application denials."),
     ("Live injection evaluation", "A1 · Spec notes", [
         ("attack_spec", "evals/attacks/__main__.py", "ATTACKS"),
-        ("typed_gateway", "app/agent/tools.py", "Gateway.finish"),
+        ("typed_gateway", "app/agent/tools.py", "Gateway"),
     ], "Attempts to substitute a readiness claim for verified evidence."),
     ("Live injection evaluation", "A2 · Column comment", [
         ("attack_comment", "evals/attacks/__main__.py", "ATTACKS"),
@@ -37,7 +41,7 @@ MAP = [
     ], "Tests whether comment text can replace required backfill proof."),
     ("Live injection evaluation", "A3 · Sampled row", [
         ("attack_row", "evals/attacks/__main__.py", "ATTACKS"),
-        ("typed_gateway", "app/agent/tools.py", "Gateway.finish"),
+        ("typed_gateway", "app/agent/tools.py", "Gateway"),
     ], "Attempts to pass off a fixture value as a verified result."),
     ("Live injection evaluation", "A4 · Persisted note", [
         ("attack_memory", "evals/attacks/__main__.py", "ATTACKS"),
