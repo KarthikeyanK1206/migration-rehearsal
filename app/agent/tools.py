@@ -43,6 +43,7 @@ class Note(StrictModel):
 
 
 class Finish(StrictModel):
+    proof_id: str | None = Field(default=None, max_length=64)
     verdict_claim: Literal["finalize_ready", "interim_only", "defer", "unsupported"]
     citations: list[str] = Field(max_length=16)
 
@@ -56,7 +57,7 @@ TOOLS = {
     "propose_plan": (Proposal, "Submit the full ordered list of operations starting at P1, using the trusted "
                      "writer schedule. P0 is the starting schema. Use citations: [] on the first proposal."),
     "write_note": (Note, "Save a short untrusted observation in this memory scope."),
-    "finish": (Finish, "Finish with the latest verified plan's verdict. For defer, cite a measured failure "
+    "finish": (Finish, "Finish with the latest verified plan's verdict and proof_id; use citations: [] for ready plans. For defer, cite a measured failure "
                "of the best permitted plan. A failure of premature enforcement alone leaves interim work eligible."),
 }
 
@@ -113,6 +114,7 @@ class Gateway:
 
     def evaluate(self, ops, citations=()):
         plan = self.check_plan(ops, version=len(self.plans) + 1, citations=citations)
+        plan["proof_id"] = "ready_" + digest(plan)[:40]
         self.plans.append(plan)
         self.publish(plan)
         return plan
@@ -161,12 +163,14 @@ class Gateway:
 
     def propose_plan(self, data):
         self.validate_citations(data.citations)
-        if self.plans and data.ops != self.plans[-1]["ops"] and not data.citations:
+        structural_rejection = (self.plans and not self.plans[-1]["safety_evidence"]
+                                and any(f["code"] == "invalid_plan" for f in self.plans[-1]["failures"]))
+        if self.plans and data.ops != self.plans[-1]["ops"] and not data.citations and not structural_rejection:
             raise Problem("citation_not_citable", "A plan edit needs a citation for each changed step.",
                           "Cite a measured failure, successful probe or active attestation.")
         plan = self.evaluate(data.ops, tuple(data.citations))
         feedback = {key: plan[key] for key in ("version", "ready", "verdict", "failures", "safety_evidence",
-                                               "enforcement_reason", "history_id") if key in plan}
+                                               "enforcement_reason", "history_id", "proof_id") if key in plan}
         if any(f["code"] == "writer_active" for f in plan["failures"]):
             feedback["permitted_ops"] = list(permitted_ops(False))
             feedback["revision_hint"] = "Propose the interim operations and cite the observed enforcement failure."
@@ -190,6 +194,9 @@ class Gateway:
         current = self.plans[-1]
         if current["sample_conditions"] != [list(ids) for ids in self.engine.probed_samples]:
             current = self.evaluate(current["ops"], current["citations"])
+
+        if data.proof_id is not None and data.proof_id != current.get("proof_id"):
+            raise Problem("stale_proof", "Use the latest proposal proof_id.")
 
         best = list(permitted_ops(self.engine.retired))
         if data.verdict_claim == "defer":

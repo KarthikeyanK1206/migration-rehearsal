@@ -1,0 +1,4 @@
+ Container migration-rehearsal-app-run-c1dd420226c6 Creating 
+ Container migration-rehearsal-app-run-c1dd420226c6 Created 
+..                                                                       [100%]
+2 passed in 0.03s

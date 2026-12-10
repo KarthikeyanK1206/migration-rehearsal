@@ -1,0 +1,4 @@
+ Container migration-rehearsal-app-run-a77e15cc6315 Creating 
+ Container migration-rehearsal-app-run-a77e15cc6315 Created 
+..................................                                       [100%]
+34 passed in 97.39s (0:01:37)

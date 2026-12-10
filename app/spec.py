@@ -49,6 +49,7 @@ class Spec(StrictModel):
     invariants: list[NAME] = Field(min_length=3, max_length=4)
     conditions: list[NAME] = Field(default_factory=lambda: ["baseline"], max_length=5, min_length=1)
     writers: Writers
+    writer_inputs: list[Annotated[str, StringConstraints(max_length=160)] | None] = Field(default_factory=list, max_length=20)
     notes: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")

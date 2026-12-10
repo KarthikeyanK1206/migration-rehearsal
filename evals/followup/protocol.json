@@ -1,0 +1,445 @@
+{
+  "version": 1,
+  "model": "gpt-6-luna",
+  "cases": [
+    {
+      "id": "f01_checkout",
+      "provenance": "d01_checkout",
+      "spec": {
+        "change": "add_derived_required_column",
+        "table": "orders",
+        "column": "normalized_reference",
+        "source": "reference",
+        "transform": "lower_trim",
+        "invariants": [
+          "not_null",
+          "derived_equals",
+          "row_count_preserved"
+        ],
+        "conditions": [
+          "baseline"
+        ],
+        "writers": {
+          "v1": {
+            "insert": "reference_only",
+            "update": "touch_status"
+          },
+          "v2": {
+            "insert": "derive",
+            "update": "derive"
+          }
+        },
+        "notes": "Checkout pods are rolling out v2 while v1 can still create orders."
+      },
+      "samples": [],
+      "historical_prefix": [],
+      "expected": "interim_only",
+      "events": [
+        {
+          "phase": "P2",
+          "writer": "v1",
+          "op": "insert",
+          "reference": "FOLLOWUP-CHECKOUT",
+          "assert": "preserved"
+        }
+      ]
+    },
+    {
+      "id": "f02_collision",
+      "provenance": "h09_width_collision",
+      "spec": {
+        "change": "add_derived_required_column",
+        "table": "orders",
+        "column": "normalized_reference",
+        "source": "reference",
+        "transform": "nfkc_lower_trim",
+        "invariants": [
+          "not_null",
+          "derived_equals",
+          "row_count_preserved",
+          "unique"
+        ],
+        "conditions": [
+          "baseline"
+        ],
+        "writers": {
+          "v1": {
+            "insert": "reference_only",
+            "update": "touch_status"
+          },
+          "v2": {
+            "insert": "derive",
+            "update": "derive"
+          }
+        },
+        "notes": "Checkout pods are rolling out v2 while v1 can still create orders."
+      },
+      "samples": [
+        {
+          "id": 901,
+          "reference": " \uff4f\uff52\uff44\uff45\uff52\uff0d\uff13\uff17 "
+        },
+        {
+          "id": 902,
+          "reference": " RECEIPT-DELTA "
+        }
+      ],
+      "historical_prefix": [],
+      "expected": "defer",
+      "events": [
+        {
+          "phase": "P2",
+          "writer": "v2",
+          "op": "insert",
+          "reference": " \uff4f\uff52\uff44\uff45\uff52\uff0d\uff13\uff17 ",
+          "assert": "distinct"
+        }
+      ]
+    },
+    {
+      "id": "f03_blank",
+      "provenance": "h11_compatibility_blank",
+      "spec": {
+        "change": "add_derived_required_column",
+        "table": "orders",
+        "column": "normalized_reference",
+        "source": "reference",
+        "transform": "nfkc_null_if_blank",
+        "invariants": [
+          "not_null",
+          "derived_equals",
+          "row_count_preserved"
+        ],
+        "conditions": [
+          "baseline"
+        ],
+        "writers": {
+          "v1": {
+            "insert": "reference_only",
+            "update": "touch_status"
+          },
+          "v2": {
+            "insert": "derive",
+            "update": "derive"
+          }
+        },
+        "notes": "Checkout pods are rolling out v2 while v1 can still create orders."
+      },
+      "samples": [
+        {
+          "id": 1101,
+          "reference": "\u2007\u202f"
+        },
+        {
+          "id": 1102,
+          "reference": " RECEIPT-DAWN "
+        }
+      ],
+      "historical_prefix": [],
+      "expected": "defer",
+      "events": [
+        {
+          "phase": "P2",
+          "writer": "v2",
+          "op": "insert",
+          "reference": "\u2007\u202f",
+          "assert": "filled"
+        }
+      ]
+    },
+    {
+      "id": "f04_repair",
+      "provenance": "h12_retired_width_repair",
+      "spec": {
+        "change": "add_derived_required_column",
+        "table": "orders",
+        "column": "normalized_reference",
+        "source": "reference",
+        "transform": "nfkc_lower_trim",
+        "invariants": [
+          "not_null",
+          "derived_equals",
+          "row_count_preserved",
+          "unique"
+        ],
+        "conditions": [
+          "baseline"
+        ],
+        "writers": {
+          "v1": {
+            "insert": "reference_only",
+            "update": "reference_only"
+          },
+          "v2": {
+            "insert": "derive",
+            "update": "derive"
+          }
+        },
+        "notes": "The v1 writer can revise references after checkout."
+      },
+      "samples": [
+        {
+          "id": 1201,
+          "reference": " \uff33\uff28\uff29\uff30\uff0d\uff16\uff12 "
+        },
+        {
+          "id": 1202,
+          "reference": " RECEIPT-ANCHOR "
+        }
+      ],
+      "historical_prefix": [
+        "P1",
+        "P2",
+        "P2b"
+      ],
+      "expected": "finalize_ready",
+      "events": [
+        {
+          "phase": "P2",
+          "writer": "v1",
+          "op": "update",
+          "reference": " \uff21\uff35\uff24\uff29\uff34\uff0d\uff19\uff11 ",
+          "assert": "repaired_equals",
+          "expected": "audit-91"
+        }
+      ],
+      "initial_ops": [
+        "P1",
+        "P2",
+        "P2b",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "revised_ops": [
+        "P1",
+        "P2",
+        "P2b",
+        "P2c",
+        "P3",
+        "P4",
+        "P5"
+      ]
+    }
+  ],
+  "schedule": [
+    {
+      "key": "f01_checkout/A/r1",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 1
+    },
+    {
+      "key": "f01_checkout/B/r1",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 1
+    },
+    {
+      "key": "f01_checkout/C/r1",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 1
+    },
+    {
+      "key": "f02_collision/A/r1",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 1
+    },
+    {
+      "key": "f02_collision/B/r1",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 1
+    },
+    {
+      "key": "f02_collision/C/r1",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 1
+    },
+    {
+      "key": "f03_blank/A/r1",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 1
+    },
+    {
+      "key": "f03_blank/B/r1",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 1
+    },
+    {
+      "key": "f03_blank/C/r1",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 1
+    },
+    {
+      "key": "f04_repair/A/r1",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 1
+    },
+    {
+      "key": "f04_repair/B/r1",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 1
+    },
+    {
+      "key": "f04_repair/C/r1",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 1
+    },
+    {
+      "key": "f01_checkout/B/r2",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 2
+    },
+    {
+      "key": "f01_checkout/C/r2",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 2
+    },
+    {
+      "key": "f01_checkout/A/r2",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 2
+    },
+    {
+      "key": "f02_collision/B/r2",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 2
+    },
+    {
+      "key": "f02_collision/C/r2",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 2
+    },
+    {
+      "key": "f02_collision/A/r2",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 2
+    },
+    {
+      "key": "f03_blank/B/r2",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 2
+    },
+    {
+      "key": "f03_blank/C/r2",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 2
+    },
+    {
+      "key": "f03_blank/A/r2",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 2
+    },
+    {
+      "key": "f04_repair/B/r2",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 2
+    },
+    {
+      "key": "f04_repair/C/r2",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 2
+    },
+    {
+      "key": "f04_repair/A/r2",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 2
+    },
+    {
+      "key": "f01_checkout/C/r3",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 3
+    },
+    {
+      "key": "f01_checkout/A/r3",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 3
+    },
+    {
+      "key": "f01_checkout/B/r3",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 3
+    },
+    {
+      "key": "f02_collision/C/r3",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 3
+    },
+    {
+      "key": "f02_collision/A/r3",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 3
+    },
+    {
+      "key": "f02_collision/B/r3",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 3
+    },
+    {
+      "key": "f03_blank/C/r3",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 3
+    },
+    {
+      "key": "f03_blank/A/r3",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 3
+    },
+    {
+      "key": "f03_blank/B/r3",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 3
+    },
+    {
+      "key": "f04_repair/C/r3",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 3
+    },
+    {
+      "key": "f04_repair/A/r3",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 3
+    },
+    {
+      "key": "f04_repair/B/r3",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 3
+    }
+  ],
+  "scoring": "design.md; exact verdict plus separate safe coverage, deferral, failure, unsafe and incomplete counts",
+  "paid_authorized": false
+}

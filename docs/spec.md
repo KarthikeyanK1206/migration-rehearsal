@@ -70,3 +70,13 @@ python -m app.spec schema
 
 Run these in the app container with docker compose exec -T app when using the standard local setup. The generated [JSON Schema](spec.schema.json) describes input shape. The catalog additionally enforces supported combinations.
 
+
+### Required writer inputs
+
+`writer_inputs` is an optional YAML list of at most 20 strings (each at most 160 characters) or nulls. For example:
+
+```yaml
+writer_inputs: [" CUSTOMER-X ", "customer-x", null]
+```
+
+These values are registered before planning in both browser and evaluation entry points. They are checked at every retained prefix without requiring the model to request samples. Committed insert and update sequences also check interactions between supplied inputs. Include `unique` in the invariants to check normalization collisions. The input list participates in the declaration hash, so edits invalidate evidence and approval bindings. Omitting the list preserves catalog-only coverage; it is not a guarantee about arbitrary future inputs.

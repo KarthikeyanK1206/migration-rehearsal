@@ -1,0 +1,3 @@
+ Container migration-rehearsal-app-run-8400956b3ef4 Creating 
+ Container migration-rehearsal-app-run-8400956b3ef4 Created 
+{"target_verification": {"rows": 50000, "nulls": 0, "drift": 0}, "incremental_spend_usd": "0.011961305", "completed_runs": [{"id": "run_dfbd9d7963ee43788deeef7dd80f5564", "state": "done", "verdict": "interim_only"}, {"id": "run_3f40c7e25fe2467e9b00275e760ace77", "state": "done", "verdict": "finalize_ready"}]}

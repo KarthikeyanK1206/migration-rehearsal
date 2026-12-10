@@ -178,3 +178,19 @@ def test_frozen_denominator_and_corrupt_resume(tmp_path):
         path.write_text(corrupt)
         with pytest.raises(Problem, match="eval_corrupt"):
             terminal_records(tmp_path, wrapper)
+
+
+def test_live_model_can_disable_paid_retries(settings, monkeypatch):
+    calls = []
+    def unavailable(request):
+        calls.append(request)
+        return httpx2.Response(429, json={"error": {"message": "synthetic rate limit", "type": "rate_limit_error", "code": "rate_limit_exceeded"}})
+    monkeypatch.setattr("app.agent.llm.openai.DefaultHttpxClient",
+                        lambda **_: httpx2.Client(transport=httpx2.MockTransport(unavailable)))
+    settings = settings.model_copy(update={"model": "gpt-6-luna", "api_key": SecretStr("fixture-key")})
+    with LiveModel(settings, Budget(settings), max_attempts=1) as model:
+        with pytest.raises(Problem, match="model_unavailable"):
+            model.generate([{"role": "user", "content": "Read declaration."}], tool_definitions(["read_spec"]))
+        assert len(calls) == 1
+        assert model.budget.counts["model_calls"] == 1
+        assert next(iter(model.ledger.audit().values()))["outcome"] == "rejected"

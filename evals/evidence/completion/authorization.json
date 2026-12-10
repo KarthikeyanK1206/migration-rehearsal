@@ -1,0 +1,17 @@
+{
+  "approved_work": "Complete remaining paid evaluation, current-build demonstration, report, slides and packaging. Individual process log excluded by user.",
+  "incremental_cap_usd": "2.00",
+  "starting_ledger_commitment_usd": "0.097082255",
+  "enforced_total_cap_usd": "2.09",
+  "price_verification": {
+    "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+    "input_per_million": "0.10",
+    "output_per_million": "0.50",
+    "cached_input_per_million": "0.01",
+    "cache_write_per_million": "0.125",
+    "long_context_threshold": 272000,
+    "long_input_multiplier": "2",
+    "long_output_multiplier": "1.5"
+  },
+  "created_at": "2026-12-08T03:32:27.085537+00:00"
+}

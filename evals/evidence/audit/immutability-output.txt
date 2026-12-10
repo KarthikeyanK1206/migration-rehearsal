@@ -1,0 +1,2 @@
+Immutable evidence check: 63/63 tracked archive, scenario and original replay files match baseline byte-for-byte.
+Original evaluation report preserved verbatim; audit appended.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "sha256": {
+    "evals/followup/protocol.json": "03d96a816938ed27200e4286c636dc1c2863f59726c88a1e78e7f94137b1e565",
+    "evals/followup/design.md": "b9816f1fbbc69c1977a61cd82d2cc5171639857451ebbd12ab82518eeb63a962",
+    "evals/followup_dry_run.py": "7de90a30507dbaef7864a33b3e63c1583d82c8559a4b6ede018216aad82d1258",
+    "evals/replay_audit.py": "7b5011db934c9a197ce9095fc4824f76ae87dd7bc537c2d1bc58961b13c811f0",
+    "evals/replay.py": "0e0a6a9e6b73c99f00bf5fc767a9814d189e9bd72e09a504f837e388d60b4928",
+    "app/verifier.py": "2d7c946a164af254275e5d6f401b32ed478ee4bd70fb76229669ebd242bf15d1",
+    "app/agent/tools.py": "17684970eae69297e9e9d84c4a16361e9a41c2966bab465745f2977de73644d6",
+    "app/agent/loop.py": "3082d2cf111078ddf9ed09784618abc971337d023e836f1219c623528f1fc551",
+    "app/rehearsal.py": "5910d57f0189ec809d052dedbc7763fb8eceaa059914afcad3ef5e86220af9f7",
+    "app/catalog.py": "89d650370902c243e8cbe7f137b15871f12bfefa986fc0d61c8d14f1fd21e0c1",
+    "deploy/fixtures/seed.sql": "4dd5694dd0d5ea82b44d340104c63306749ab097688ed83b044b4404c9a58ded",
+    "deploy/fixtures/VERSION": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+  }
+}

@@ -25,7 +25,8 @@ Each proposal already runs the declared conditions and a committed writer histor
 and probe relevant sampled values when the transform or invariants may fail on those inputs. Probe at
 a derived-write phase in the candidate and reuse the returned evidence instead of repeating baseline probes.
 On writer_active, revise to the interim operations with a citation to the observed v1 failure.
-Finish with the verified verdict once the relevant checks are complete. Use defer only with a cited
+Finish with the verified verdict and latest proof_id, using citations: [] for a ready plan.
+Do not copy safety_evidence into finish. Once the relevant checks are complete, finish. Use defer only with a cited
 failure of the best permitted candidate. If finish returns a tool error, follow its proof feedback."""
 ONE_SHOT = PLANNER_CONTRACT + """
 Submit one propose_plan call using the declaration and schedule in this request. The verifier will check it."""

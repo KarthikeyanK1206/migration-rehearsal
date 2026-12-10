@@ -135,3 +135,20 @@ def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch
         assert denied.status_code == 503 and "recheck_unavailable" in denied.text
         assert controller.approvals.view(approval.rsplit("/", 1)[1])["approval"]["state"] == "pending"
 
+
+
+def test_browser_declared_inputs_are_mandatory(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    source = DEMO.replace("lower_trim", "null_if_blank") + '\nwriter_inputs: ["   "]\n'
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        response = start(client, source)
+        assert response.status_code == 303
+        assert controller.perform_next()
+        run_id = response.headers["location"].rsplit("/", 1)[-1]
+        row = controller.store.run_snapshot(run_id)
+        assert row["verdict"] == "defer"
+        assert not row["approvals"]
+        assert row["result"]["plans"][-1]["sample_conditions"]
+        page = client.get(response.headers["location"])
+        assert "Required writer inputs" in page.text

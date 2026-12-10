@@ -1,0 +1,5 @@
+ Container migration-rehearsal-app-run-9a76bace424c Creating 
+ Container migration-rehearsal-app-run-9a76bace424c Created 
+Freeze v2 verified; 36/36 schedule requests; B/C inputs identical in 4/4 cases; 0 model calls.
+PostgreSQL scripted controls: 12/12 passed (one per case/arm; not model outcomes).
+Repair control: rejected -> ready; complete identical replay failed -> passed; stored order-30 -> audit-91.

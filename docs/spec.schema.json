@@ -112,6 +112,22 @@
     "writers": {
       "$ref": "#/$defs/Writers"
     },
+    "writer_inputs": {
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 160,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "maxItems": 20,
+      "title": "Writer Inputs",
+      "type": "array"
+    },
     "notes": {
       "default": "",
       "maxLength": 1000,

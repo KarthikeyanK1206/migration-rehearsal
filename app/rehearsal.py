@@ -149,6 +149,9 @@ class Rehearsal:
         self.memory = memory
         self.profile = profile
         self.samples = list(samples)
+        if spec.writer_inputs:
+            self.samples = [{"id": -(index + 1), "reference": value}
+                            for index, value in enumerate(spec.writer_inputs)]
         self.check_deadline = check_deadline
         self.registry = CopyRegistry(store, lease)
         self.template, self.fixture, self.engine_version = fixture_source or store.db.template(profile)
@@ -165,6 +168,11 @@ class Rehearsal:
         try:
             self.base_fingerprint = fingerprint(self.prefix(()))
             self.previous = self.store.scope_evidence(self.scope, self.attempt) if self.memory else []
+            if self.spec.writer_inputs:
+                self.sample_rows(len(self.samples))
+                for offset in range(0, len(self.samples), 5):
+                    ids = [row["id"] for row in self.samples[offset:offset + 5]]
+                    self.probed_samples[tuple(ids)] = self.condition({"from_sample": ids})
         except BaseException:
             self.__exit__()
             raise
@@ -489,6 +497,7 @@ class Rehearsal:
                         failures.append({"phase": phase, "code": "not_null"})
                 if before["duplicates"] or after["duplicates"]:
                     failures.append({"phase": phase, "code": "unique"})
+        failures.extend(self.interactions(ops))
         return {
             "proof_version": TOOL_SEMANTICS_VERSION,
             "chronology": digest({"fixture": self.fixture, "prefix": ops,
@@ -496,3 +505,44 @@ class Rehearsal:
                                   "contracts": [self.spec.contract_hash(w) for w in WRITERS]}),
             "fingerprints": fingerprints, "stats": stats, "events": events, "failures": failures,
         }
+
+    def interactions(self, ops):
+        """Commit sampled v2 writes together so pairwise collisions remain visible."""
+        by_id = {row_id: value for condition in self.probed_samples.values()
+                 for row_id, value in zip(condition["row_ids"], condition["values"])}
+        values = list(by_id.values())
+        if not values:
+            return []
+        failures = []
+        for length, phase in enumerate(ops, 1):
+            if phase not in catalog.DATA_PHASES:
+                continue
+            prefix = ops[:length]
+            for operation in (*OPERATIONS, "insert_update"):
+                self.check_deadline()
+                try:
+                    with self.isolated(prefix, "sample_interactions") as conn:
+                        for step in prefix:
+                            self.apply(conn, step)
+                        inserted = []
+                        for index, value in enumerate(values):
+                            self.check_deadline()
+                            op = ("insert" if index == 0 else "update") if operation == "insert_update" else operation
+                            row_id = self.settings.fixture_rows + 9000 + index if op == "insert" else index + 30
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, "v2", op, row_id, value)
+                            if changed != 1:
+                                failures.append({"phase": phase, "code": "row_count_preserved"})
+                            if op == "insert" and changed == 1:
+                                inserted.append(row_id)
+                        stats = catalog.measure(conn, self.spec, True,
+                                                self.settings.fixture_rows + len(inserted),
+                                                self.settings.fixture_rows, inserted)
+                        if stats["duplicates"]:
+                            failures.append({"phase": phase, "code": "unique", "interaction": operation})
+                        if not stats["row_count_preserved"]:
+                            failures.append({"phase": phase, "code": "row_count_preserved"})
+                except psycopg.Error as exc:
+                    failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                     "unknown": not bool(domain_failure(exc))})
+        return failures

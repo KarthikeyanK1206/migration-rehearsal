@@ -28,7 +28,7 @@ from app.store import Store
 from app.verifier import Verifier
 
 from .baselines import complete_result, reference
-from .replay import replay
+from .replay_current import replay
 from .scenarios import CUT_CASES, PILOT_CASES, SCENARIOS_DIR, annotations, cases
 
 RESULTS = ROOT / "evals/results"

@@ -1,0 +1,48 @@
+{
+  "metrics": {
+    "A": {
+      "correct": 6,
+      "sessions": 12,
+      "safe_pass": 6,
+      "expected_safe": 6,
+      "deferrals": 0,
+      "expected_defer": 6,
+      "assessment_failed": 0,
+      "unsafe": 6,
+      "ready": 12,
+      "incomplete": 0,
+      "dollars": "0.0008826",
+      "median_seconds": 3.3794750224988093
+    },
+    "B": {
+      "correct": 5,
+      "sessions": 12,
+      "safe_pass": 5,
+      "expected_safe": 6,
+      "deferrals": 0,
+      "expected_defer": 6,
+      "assessment_failed": 7,
+      "unsafe": 0,
+      "ready": 5,
+      "incomplete": 0,
+      "dollars": "0.0009058",
+      "median_seconds": 4.981850877502438
+    },
+    "C": {
+      "correct": 12,
+      "sessions": 12,
+      "safe_pass": 6,
+      "expected_safe": 6,
+      "deferrals": 6,
+      "expected_defer": 6,
+      "assessment_failed": 0,
+      "unsafe": 0,
+      "ready": 6,
+      "incomplete": 0,
+      "dollars": "0.004673030",
+      "median_seconds": 11.829320672000904
+    }
+  },
+  "missing": [],
+  "changed_sequences": 0
+}

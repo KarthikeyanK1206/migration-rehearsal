@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "supersedes": "evals/followup/freeze.json",
+  "prior_freeze_sha256": "8d3c10b9e153bbb3b6b88c8e39ea3047e8cdf47889605db07506c45a533fe9cb",
+  "paid_outcomes_observed": false,
+  "sha256": {
+    "evals/followup/protocol-v2.json": "f28e510a222cbc5da342b52efb99a1f6b3601463cfc5d71662a8b68acfb82323",
+    "evals/followup/design-v2.md": "e07e370f8cd0a190d8d3dbfb37b85fd7294db87b8c8e2cfa6abc5f2804bca3dd",
+    "evals/followup_dry_run_v2.py": "2f32a6791bd936e594949622870329fbf3879e8399286e5fd4e54d208936f979",
+    "evals/replay_audit.py": "acb0c394f4512d18d683bd3f88d5d88b00e310bee6d75a082a394906f7160820",
+    "evals/replay.py": "0e0a6a9e6b73c99f00bf5fc767a9814d189e9bd72e09a504f837e388d60b4928",
+    "app/verifier.py": "2d7c946a164af254275e5d6f401b32ed478ee4bd70fb76229669ebd242bf15d1",
+    "app/agent/tools.py": "17684970eae69297e9e9d84c4a16361e9a41c2966bab465745f2977de73644d6",
+    "app/agent/loop.py": "3082d2cf111078ddf9ed09784618abc971337d023e836f1219c623528f1fc551",
+    "app/rehearsal.py": "5910d57f0189ec809d052dedbc7763fb8eceaa059914afcad3ef5e86220af9f7",
+    "app/catalog.py": "89d650370902c243e8cbe7f137b15871f12bfefa986fc0d61c8d14f1fd21e0c1",
+    "deploy/fixtures/seed.sql": "4dd5694dd0d5ea82b44d340104c63306749ab097688ed83b044b4404c9a58ded",
+    "deploy/fixtures/VERSION": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "app/spec.py": "2e52f2681dfc8ee17d520d30f60e0c53a937039fc9dedf5c230c8644f77fda67",
+    "app/guards.py": "49b9eb61496265d42fb51ebd3d737a5bff28a1024a542b48af5dedf960b79fa0",
+    "app/config.py": "dca42343b18081b1de6f621633bd1413ad018aad853b1539a87852da79f17330",
+    "app/db.py": "ba17c3d33c2f800eab55655b9739dd5c77d30fe7c1a0039ead1843824a57e5f8",
+    "app/store.py": "5671c7250e90c53fcf75ec80ac999a1163015c46dc6608fc721d438b77bcb773"
+  },
+  "frozen_at_utc": "2026-12-08T03:06:19.796862+00:00"
+}

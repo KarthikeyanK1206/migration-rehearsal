@@ -1,3 +1,4 @@
+<p>Required writer inputs: <code>{{ writer_inputs | default([]) | safe_json }}</code>. Coverage is limited to declared conditions and registered inputs.</p>
 {% if evidence %}
 <details class="evidence">
   <summary>Probe receipts ({{ evidence|length }})</summary>

@@ -1,37 +1,31 @@
 # Capstone submission
 
-Brightspace uses the ZIP submission format. `migration-rehearsal-source.zip` bundles the source, presentation, report, evidence, demo, and the included process log draft.
+Use **[migration-rehearsal-improved-source.zip](migration-rehearsal-improved-source.zip)** for the completed implementation, current evidence and updated shared deliverables. `SOURCE_MANIFEST.json` inside the archive records exact file hashes. The individual process log remains a draft, as requested, pending your separate personal reflection.
 
 | Deliverable | File or location |
 |---|---|
-| Complete source and Capability-to-Code Map | Repository root and [README](../README.md) |
-| Recorded demonstration | [demo.mp4](demo.mp4) |
-| Technical presentation | [Migration Rehearsal deck](../slides/migration-rehearsal.pptx) |
-| Quantitative evaluation | [Evaluation report](../docs/evaluation_report.md) |
-| Individual process log draft | [PROCESS_LOG.md](../PROCESS_LOG.md) |
+| Source and Capability-to-Code Map | [README](../README.md) and the improved source ZIP |
+| Current recorded demonstration, 6:26 | [demo.mp4](demo.mp4) · [English captions](demo-captions.srt) |
+| Updated presentation, 15 slides | [Migration Rehearsal deck](../slides/migration-rehearsal.pptx) |
+| Quantitative evaluation | [Evaluation report](../docs/evaluation_report.md) · [Current follow-up](../evals/evidence/completion/report.md) |
+| Individual process log, awaiting your input | [PROCESS_LOG.md](../PROCESS_LOG.md) |
 
-The walkthrough exercises the adaptive planner on a disposable PostgreSQL target. An authenticated demo reviewer operates the approval and retirement forms. The video compresses waiting time and includes synthesized narration and English captions. [Recorded workflow receipts](../evals/evidence/live/demo-workflow.json)
+The new recording uses the current implementation and live model on a disposable PostgreSQL target. An authenticated local demo reviewer operates approval and retirement forms. Waiting time is compressed; narration is synthesized and English captions are included. No clarified declaration resubmissions were needed. [Workflow receipts](../evals/evidence/completion/current-demo.json) · [Final database and spend verification](../evals/evidence/completion/completion-receipt.json)
 
 | Time | Observed walkthrough |
 |---|---|
-| 0:00 | Declare the overlapping checkout writers |
-| 0:41 | Run the adaptive planner and inspect the P3 counterexample |
-| 1:25 | Restart Compose with an eligible approval |
-| 2:08 | Change the v1 contract and inspect evidence reuse |
+| 0:00 | Declare overlapping checkout writers and a required writer input |
+| 0:41 | Inspect the live proposal and P3 counterexample |
+| 1:25 | Restart Compose with a pending approval |
+| 2:08 | Change the v1 contract and inspect scoped evidence reuse |
 | 2:52 | Reject a stale approval after a target-generation change |
-| 3:36 | Approve and verify the interim execution |
+| 3:36 | Approve and verify interim execution |
 | 4:17 | Record v1 retirement |
-| 4:57 | Approve and verify repair and final enforcement |
-| 5:40 | Review the held-out comparison and measured planner revision |
+| 4:57 | Approve and verify final enforcement |
+| 5:40 | Review the matched-information follow-up and its limitations |
 
-The walkthrough includes 2 clarified declaration resubmissions after a live assessment ended without an eligible approval.
+The final target contains 50,000 rows with no NULL or stale derived values. The full suite passed 47 tests. The 36-session follow-up measured 6/12, 5/12 and 12/12 correct verdicts for A, B and C. It used four known synthetic families with correlated repeats. The scored study recorded no changed operation sequences; a separate development pilot demonstrated structural repair. The report and video make that distinction explicit.
 
-## Recorded video and revised results
+Historical material is retained: [original video](demo-original.mp4), [original 12-slide deck](../slides/migration-rehearsal-original.pptx), the older `migration-rehearsal-source.zip`, and the original evaluation archives. Historical results describe their recorded builds. Slides 1–12 retain the original study; slides 13–15 explain the current improvements and follow-up.
 
-- **2:19 and 4:58.** The iteration limit and model error refer to the recorded build. The display of 18 reused and 10 invalidated receipts at 2:29 is from that same walkthrough. The revised checkout development slice reached `interim_only` in 4/4 sessions, six iterations each. [Revised checkout receipts, gzip](../evals/evidence/post-freeze/dev-checkout-after.jsonl.gz)
-- **5:41–6:21.** The displayed 49 sessions, verdicts, out-of-catalog scores, replay failures, and median times come from the original frozen comparison. The original-case rerun measured verdicts of 4/7, 12/21, and 17/21, replay failures of 3/5, 9/15, and 0/5, and median times of 5.85 s, 3.19 s, and 63.52 s for the reference, one-shot, and adaptive arms. Adaptive out-of-catalog accuracy on the original cases moved from 4/9 to 8/9. The report adds 28 sessions on four newly frozen cases. [Post-freeze revision](../docs/evaluation_report.md#post-freeze-revision)
-- **Safety coverage.** The video demonstrates stale approval refusal. The evaluation report adds four live prompt-injection assessments recorded separately. [Live attack evidence](../evals/evidence/live/attacks/)
-
-## Submission status
-
-The four shared deliverables are the source, video, slides, and report. Each team member submits their own process log. The individual verification and learning reflection are pending in this draft. The evaluation includes four live prompt-injection traces, four direct guard regressions, and a benign live canary. [Live attack evidence](../evals/evidence/live/attacks/)
+All shared deliverables are complete. Add your personal verification and learning reflection to `PROCESS_LOG.md` separately, then run `python3 scripts/package_submission.py` to refresh the ZIP before submission.

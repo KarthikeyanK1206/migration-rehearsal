@@ -35,6 +35,7 @@ class LiveModel:
     budget: object
     account: str = "workflow"
     subcap: Decimal | None = None
+    max_attempts: int = 3
     ledger: Ledger = field(init=False)
     price: object = field(init=False)
     client: object = field(init=False)
@@ -117,7 +118,7 @@ class LiveModel:
         if len(canonical(request).encode()) > 180_000:
             raise Problem("model_context_too_long", "The request exceeded the local text size limit.")
         bound = self.price.dollars(self.price.input_ceiling, cap)
-        for retry in range(3):
+        for retry in range(self.max_attempts):
             self.budget.dispatch()
             reservation = self.ledger.reserve(bound, self.account, self.subcap)
             started = time.monotonic()
@@ -134,7 +135,7 @@ class LiveModel:
                 self.usage["unknown_calls"] += outcome == "unknown"
                 self.attempts.append({"code": error.code, **error.context})
                 wait = self.retry_delay(exc, retry)
-                if not error.retryable or retry == 2 or wait > 60:
+                if not error.retryable or retry == self.max_attempts - 1 or wait > 60:
                     raise error from None
                 self.budget.delay(wait, "waiting for provider retry")
                 continue

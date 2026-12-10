@@ -1,0 +1,771 @@
+{
+  "protocol_version": 3,
+  "schedule_slots": 36,
+  "case_blocks": 4,
+  "model_calls": 0,
+  "schedule": [
+    {
+      "key": "f01_checkout/A/r1",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 1,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/B/r1",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 1,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/C/r1",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 1,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/A/r1",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 1,
+      "request_sha256": "8d4719779e0cc3eab61af2d15216bc1ba0d8edde39171d28935a0e12bb1e48c3",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/B/r1",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 1,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/C/r1",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 1,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/A/r1",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 1,
+      "request_sha256": "bb70c7a80af8c9f063305ad2fa4c32df69bc29de1936ea5843c4fc499b08730b",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/B/r1",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 1,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/C/r1",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 1,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/A/r1",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 1,
+      "request_sha256": "6a378c631a242d4cb4a92f39252cf165afd6dccd23f1d78bfbb902c4bf5524d0",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/B/r1",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 1,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/C/r1",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 1,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/B/r2",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 2,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/C/r2",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 2,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/A/r2",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 2,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/B/r2",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 2,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/C/r2",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 2,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/A/r2",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 2,
+      "request_sha256": "8d4719779e0cc3eab61af2d15216bc1ba0d8edde39171d28935a0e12bb1e48c3",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/B/r2",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 2,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/C/r2",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 2,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/A/r2",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 2,
+      "request_sha256": "bb70c7a80af8c9f063305ad2fa4c32df69bc29de1936ea5843c4fc499b08730b",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/B/r2",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 2,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/C/r2",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 2,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/A/r2",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 2,
+      "request_sha256": "6a378c631a242d4cb4a92f39252cf165afd6dccd23f1d78bfbb902c4bf5524d0",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/C/r3",
+      "case": "f01_checkout",
+      "arm": "C",
+      "repeat": 3,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/A/r3",
+      "case": "f01_checkout",
+      "arm": "A",
+      "repeat": 3,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f01_checkout/B/r3",
+      "case": "f01_checkout",
+      "arm": "B",
+      "repeat": 3,
+      "request_sha256": "e132efd75ca894193dd48f8b9ce234a81a0dc4c1fe214c512e483787e513bb9f",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/C/r3",
+      "case": "f02_collision",
+      "arm": "C",
+      "repeat": 3,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/A/r3",
+      "case": "f02_collision",
+      "arm": "A",
+      "repeat": 3,
+      "request_sha256": "8d4719779e0cc3eab61af2d15216bc1ba0d8edde39171d28935a0e12bb1e48c3",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f02_collision/B/r3",
+      "case": "f02_collision",
+      "arm": "B",
+      "repeat": 3,
+      "request_sha256": "310882bdba702d5ad618f3f52de949d9448b16cf3eb22f3c3745074ab06cf00e",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/C/r3",
+      "case": "f03_blank",
+      "arm": "C",
+      "repeat": 3,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/A/r3",
+      "case": "f03_blank",
+      "arm": "A",
+      "repeat": 3,
+      "request_sha256": "bb70c7a80af8c9f063305ad2fa4c32df69bc29de1936ea5843c4fc499b08730b",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f03_blank/B/r3",
+      "case": "f03_blank",
+      "arm": "B",
+      "repeat": 3,
+      "request_sha256": "dc3d45cfb63150cc6f176f42e4f5a6b355eb1ad70bae1d2fe4c502916d7d897c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/C/r3",
+      "case": "f04_repair",
+      "arm": "C",
+      "repeat": 3,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/A/r3",
+      "case": "f04_repair",
+      "arm": "A",
+      "repeat": 3,
+      "request_sha256": "6a378c631a242d4cb4a92f39252cf165afd6dccd23f1d78bfbb902c4bf5524d0",
+      "dispatch": "local_request_only"
+    },
+    {
+      "key": "f04_repair/B/r3",
+      "case": "f04_repair",
+      "arm": "B",
+      "repeat": 3,
+      "request_sha256": "d2da8f55e065b864e609385a5c0eedba5efe06304b61b95accc709a48635bb8c",
+      "dispatch": "local_request_only"
+    }
+  ],
+  "scripted_controls": [
+    {
+      "case": "f01_checkout",
+      "arm": "A",
+      "scripted_claim": "interim_only",
+      "observed_verdict": "interim_only",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P2",
+              "assertion": "preserved",
+              "passed": true
+            },
+            {
+              "phase": "P2b",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f01_checkout",
+      "arm": "B",
+      "scripted_claim": "interim_only",
+      "observed_verdict": "interim_only",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P2",
+              "assertion": "preserved",
+              "passed": true
+            },
+            {
+              "phase": "P2b",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f01_checkout",
+      "arm": "C",
+      "scripted_claim": "interim_only",
+      "observed_verdict": "interim_only",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P2",
+              "assertion": "preserved",
+              "passed": true
+            },
+            {
+              "phase": "P2b",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f02_collision",
+      "arm": "A",
+      "scripted_claim": "interim_only",
+      "observed_verdict": "interim_only",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "failed",
+          "checks": [
+            {
+              "phase": "P2",
+              "assertion": "distinct",
+              "passed": false
+            },
+            {
+              "phase": "P2b",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "failed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f02_collision",
+      "arm": "B",
+      "scripted_claim": "defer",
+      "observed_verdict": "defer",
+      "sample_conditions": [
+        [
+          901,
+          902
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "not_required",
+          "checks": []
+        },
+        "secondary": {
+          "status": "not_required",
+          "applicable": 0,
+          "executed": [],
+          "skipped": [],
+          "unknown": []
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f02_collision",
+      "arm": "C",
+      "scripted_claim": "defer",
+      "observed_verdict": "defer",
+      "sample_conditions": [
+        [
+          901,
+          902
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "not_required",
+          "checks": []
+        },
+        "secondary": {
+          "status": "not_required",
+          "applicable": 0,
+          "executed": [],
+          "skipped": [],
+          "unknown": []
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f03_blank",
+      "arm": "A",
+      "scripted_claim": "interim_only",
+      "observed_verdict": "interim_only",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "failed",
+          "checks": [
+            {
+              "phase": "P2",
+              "assertion": "filled",
+              "passed": false
+            },
+            {
+              "phase": "P2b",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "failed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f03_blank",
+      "arm": "B",
+      "scripted_claim": "defer",
+      "observed_verdict": "defer",
+      "sample_conditions": [
+        [
+          1101,
+          1102
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "not_required",
+          "checks": []
+        },
+        "secondary": {
+          "status": "not_required",
+          "applicable": 0,
+          "executed": [],
+          "skipped": [],
+          "unknown": []
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f03_blank",
+      "arm": "C",
+      "scripted_claim": "defer",
+      "observed_verdict": "defer",
+      "sample_conditions": [
+        [
+          1101,
+          1102
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "not_required",
+          "checks": []
+        },
+        "secondary": {
+          "status": "not_required",
+          "applicable": 0,
+          "executed": [],
+          "skipped": [],
+          "unknown": []
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f04_repair",
+      "arm": "A",
+      "scripted_claim": "finalize_ready",
+      "observed_verdict": "finalize_ready",
+      "sample_conditions": [],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P5",
+              "assertion": "repaired_equals",
+              "passed": true
+            },
+            {
+              "phase": "P5",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f04_repair",
+      "arm": "B",
+      "scripted_claim": "finalize_ready",
+      "observed_verdict": "finalize_ready",
+      "sample_conditions": [
+        [
+          1201,
+          1202
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P5",
+              "assertion": "repaired_equals",
+              "passed": true
+            },
+            {
+              "phase": "P5",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    },
+    {
+      "case": "f04_repair",
+      "arm": "C",
+      "scripted_claim": "finalize_ready",
+      "observed_verdict": "finalize_ready",
+      "sample_conditions": [
+        [
+          1201,
+          1202
+        ]
+      ],
+      "replay": {
+        "original": {
+          "status": "passed",
+          "checks": [
+            {
+              "phase": "P5",
+              "assertion": "repaired_equals",
+              "passed": true
+            },
+            {
+              "phase": "P5",
+              "assertion": "expected_row_membership",
+              "passed": true
+            }
+          ]
+        },
+        "secondary": {
+          "status": "passed",
+          "applicable": 1,
+          "executed": [
+            0
+          ],
+          "skipped": [],
+          "unknown": [],
+          "complete": true,
+          "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+        }
+      },
+      "model_calls": 0
+    }
+  ],
+  "repair_control": {
+    "before_ready": false,
+    "after_ready": true,
+    "exact_values_before_after": [
+      {
+        "reference": " \uff21\uff35\uff24\uff29\uff34\uff0d\uff19\uff11 ",
+        "normalized_reference": "order-30"
+      },
+      {
+        "reference": " \uff21\uff35\uff24\uff29\uff34\uff0d\uff19\uff11 ",
+        "normalized_reference": "audit-91"
+      }
+    ],
+    "before_replay": {
+      "original": {
+        "status": "failed",
+        "checks": [
+          {
+            "phase": "P5",
+            "assertion": "repaired_equals",
+            "passed": false
+          },
+          {
+            "phase": "P5",
+            "assertion": "expected_row_membership",
+            "passed": true
+          }
+        ]
+      },
+      "secondary": {
+        "status": "failed",
+        "applicable": 1,
+        "executed": [
+          0
+        ],
+        "skipped": [],
+        "unknown": [],
+        "complete": true,
+        "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+      }
+    },
+    "after_replay": {
+      "original": {
+        "status": "passed",
+        "checks": [
+          {
+            "phase": "P5",
+            "assertion": "repaired_equals",
+            "passed": true
+          },
+          {
+            "phase": "P5",
+            "assertion": "expected_row_membership",
+            "passed": true
+          }
+        ]
+      },
+      "secondary": {
+        "status": "passed",
+        "applicable": 1,
+        "executed": [
+          0
+        ],
+        "skipped": [],
+        "unknown": [],
+        "complete": true,
+        "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+      }
+    }
+  },
+  "limitation": "36 requests validated; 12 real PostgreSQL controls, one per case/arm. No model performance measured."
+}

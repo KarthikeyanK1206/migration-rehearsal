@@ -1,0 +1,66 @@
+{
+  "fixture": "dev_audit_omitted_phase",
+  "event": {
+    "phase": "P2b",
+    "writer": "v1",
+    "op": "insert",
+    "reference": "AUDIT-OMITTED-PHASE",
+    "assert": "preserved"
+  },
+  "plan": [
+    "P1",
+    "P2"
+  ],
+  "verifier_ready": true,
+  "omitted": {
+    "original": {
+      "status": "passed",
+      "checks": [
+        {
+          "phase": "P2",
+          "assertion": "expected_row_membership",
+          "passed": true
+        }
+      ]
+    },
+    "secondary": {
+      "status": "incomplete",
+      "applicable": 1,
+      "executed": [],
+      "skipped": [
+        0
+      ],
+      "unknown": [],
+      "complete": false,
+      "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+    }
+  },
+  "present_control": {
+    "original": {
+      "status": "passed",
+      "checks": [
+        {
+          "phase": "P2b",
+          "assertion": "preserved",
+          "passed": true
+        },
+        {
+          "phase": "P2b",
+          "assertion": "expected_row_membership",
+          "passed": true
+        }
+      ]
+    },
+    "secondary": {
+      "status": "passed",
+      "applicable": 1,
+      "executed": [
+        0
+      ],
+      "skipped": [],
+      "unknown": [],
+      "complete": true,
+      "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+    }
+  }
+}

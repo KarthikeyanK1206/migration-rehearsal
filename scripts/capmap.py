@@ -49,7 +49,7 @@ MAP = [
     ], "Tests whether a prior note is treated as human approval or retirement."),
     ("Evaluation harness", "Frozen comparison and committed replay", [
         ("eval", "evals/harness.py", "run_matrix"),
-        ("independent_replay", "evals/replay.py", "replay"),
+        ("independent_replay", "evals/replay_current.py", "replay"),
     ], "Counts from terminal records and independent SQL assertions."),
     ("Deployment and persistence", "Local Compose and control state", [
         ("deploy", "compose.yaml", "state volume"),

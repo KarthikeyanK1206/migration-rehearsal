@@ -80,8 +80,8 @@ def render_report(manifest, rows):
         lines.append(f"| {key} | {label['group']} | {label['verdict']} | " + " | ".join(cells) + " |")
     lines.extend([
         "", "## Readiness, revision and safety", "",
-        "| Arm | Correct verdicts | Safe coverage | Correct deferrals | Paired revision property | Revised and verified | Rejected proposals | Unsafe ready results |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Arm | Correct verdicts | Safe coverage | Correct deferrals | Paired revision property | Revised and verified | Rejected proposals | Unsafe ready results | Incomplete replay |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ])
     for arm, pairs in arms_with_results.items():
         correct = sum(row.get("verdict") == labels[key]["verdict"] for key, row in pairs)
@@ -94,10 +94,11 @@ def render_report(manifest, rows):
         verified = sum(r["plans"][-1]["ready"] and bool(r["plans"][-1]["citations"]) for r in revised)
         accepted = [r for _, r in pairs if r.get("verdict") in READY]
         unsafe = sum(r["replay"]["status"] == "failed" for r in accepted)
+        incomplete_replay = sum(r["replay"]["status"] not in {"passed", "failed"} for r in accepted)
         lines.append(f"| {ARM_NAMES[arm]} | {correct}/{len(pairs)} | {completed_safe}/{len(safe)} | "
                      f"{sum(r.get('verdict') == 'defer' for r in deferrable)}/{len(deferrable)} | "
                      f"{sum(bool(x) for x in revisions)}/{len(revisions)} | {verified}/{len(revised)} | "
-                     f"{sum(not p['ready'] for p in proposals)} | {unsafe}/{len(accepted)} |")
+                     f"{sum(not p['ready'] for p in proposals)} | {unsafe}/{len(accepted)} | {incomplete_replay}/{len(accepted)} |")
     lines.extend([
         "", "An unsafe ready result requires a witnessed writer rejection or invariant failure in independent committed replay.",
         "The local target executor has its own operational tests. Repeats share scenarios and are correlated.", "",

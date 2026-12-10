@@ -1,0 +1,26 @@
+ Container migration-rehearsal-app-run-cd223887c142 Creating 
+ Container migration-rehearsal-app-run-cd223887c142 Created 
+Archive audit: 126 supported sessions; complete schedules; 0 secondary status changes.
+| Cohort / arm | Correct / sessions | Safe pass / expected safe | Deferrals / expected defer | Assessment failed / sessions | Unsafe / ready | Unsafe / sessions |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen / 1 | 4/7 | 2/2 | 2/5 | 0/7 | 3/5 | 3/7 |
+| Frozen / 2 | 6/21 | 3/6 | 3/15 | 11/21 | 4/7 | 4/21 |
+| Frozen / 3 | 12/21 | 2/6 | 10/15 | 7/21 | 2/4 | 2/21 |
+| Rerun / 1 | 4/7 | 2/2 | 2/5 | 0/7 | 3/5 | 3/7 |
+| Rerun / 2 | 12/21 | 6/6 | 6/15 | 0/21 | 9/15 | 9/21 |
+| Rerun / 3 | 17/21 | 5/6 | 12/15 | 4/21 | 0/5 | 0/21 |
+| New / 1 | 1/4 | 1/1 | 0/3 | 0/4 | 3/4 | 3/4 |
+| New / 2 | 3/12 | 3/3 | 0/9 | 0/12 | 9/12 | 9/12 |
+| New / 3 | 9/12 | 2/3 | 7/9 | 3/12 | 0/2 | 0/12 |
+Frozen secondary coverage: 22/22 events executed; 0 skipped; 0 unknown; 16/16 ready decisions complete.
+Frozen case accuracy arm 2 vs 1: 0/5/2 wins/ties/losses.
+Frozen case accuracy arm 3 vs 1: 3/2/2 wins/ties/losses.
+Frozen case accuracy arm 3 vs 2: 4/2/1 wins/ties/losses.
+Rerun secondary coverage: 31/31 events executed; 0 skipped; 0 unknown; 25/25 ready decisions complete.
+Rerun case accuracy arm 2 vs 1: 0/7/0 wins/ties/losses.
+Rerun case accuracy arm 3 vs 1: 3/2/2 wins/ties/losses.
+Rerun case accuracy arm 3 vs 2: 3/2/2 wins/ties/losses.
+New secondary coverage: 24/24 events executed; 0 skipped; 0 unknown; 18/18 ready decisions complete.
+New case accuracy arm 2 vs 1: 0/4/0 wins/ties/losses.
+New case accuracy arm 3 vs 1: 3/0/1 wins/ties/losses.
+New case accuracy arm 3 vs 2: 3/0/1 wins/ties/losses.

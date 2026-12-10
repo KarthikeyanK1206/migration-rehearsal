@@ -1,0 +1,89 @@
+{
+  "verified_at": "2026-12-08T03:38:25.669180+00:00",
+  "runs": [
+    {
+      "id": "run_dfbd9d7963ee43788deeef7dd80f5564",
+      "state": "done",
+      "verdict": "interim_only"
+    },
+    {
+      "id": "run_3f40c7e25fe2467e9b00275e760ace77",
+      "state": "done",
+      "verdict": "finalize_ready"
+    }
+  ],
+  "target": {
+    "id": "target_app",
+    "state": "ready",
+    "generation": 8,
+    "fixture_hash": "371f278a50d33cb92999795856e0bf0084e8f3486d02723ef06b7eeee3b39a6d",
+    "fingerprint": "79c1de5c617e86797d1096628ec1fdb76de58400e5ebc62a8f15ffd5a1c2d441",
+    "prefix": [
+      "P1",
+      "P2",
+      "P2b",
+      "P2c",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "transform": "lower_trim",
+    "execution_id": null,
+    "maintenance": null
+  },
+  "retirements": [
+    {
+      "id": "att_8b6a5ea5306142f3a67c67d806da854d",
+      "writer": "v1",
+      "action": "retire",
+      "writer_since": "2026-12-08 03:36:23.970000+00:00",
+      "reviewer": "Local demo reviewer",
+      "previous_id": null,
+      "prefix": [
+        "P1",
+        "P2",
+        "P2b"
+      ],
+      "created_at": "2026-12-08 03:37:24.060471+00:00"
+    }
+  ],
+  "target_verification": {
+    "rows": 50000,
+    "nulls": 0,
+    "drift": 0
+  },
+  "workflow": {
+    "mode": "live",
+    "demo_reassessments": [],
+    "run": "http://localhost:8000/runs/run_dfbd9d7963ee43788deeef7dd80f5564",
+    "first_approval": "/approvals/apr_114a9b4c63c240b180479360c756e6b5",
+    "initial_enforcement_block": "P3 \u00b7 v1 insert \u00b7 23514 check violation",
+    "first_had_multiple_plans": false,
+    "pending_after_restart": true,
+    "contract_replacement": "/approvals/apr_4624634c71e14eeab838b989aed24df5",
+    "freshness_display": "0 new \u00b7 8 reused \u00b7 24 re-probed \u00b7 576 invalidated.",
+    "automatic_generation_replacement": true,
+    "stale_response": 409,
+    "generation_replacement": "/approvals/apr_a49b4899d9c84c29becd5ff64b63557f",
+    "final_run": "http://localhost:8000/runs/run_3f40c7e25fe2467e9b00275e760ace77",
+    "final_approval": "/approvals/apr_4d9e741d22464894a4ee0c412749c2c7"
+  },
+  "ledger_start_usd": "0.097082255",
+  "ledger_end_usd": "0.109043560",
+  "incremental_spend_usd": "0.011961305",
+  "accounts": {
+    "qualification": "0.0000194",
+    "g0b": "0.0003190",
+    "pilot": "0.016275040",
+    "evaluation": "0.053241025",
+    "memory": "0.008161720",
+    "defense": "0.001316860",
+    "workflow": "0.007547610",
+    "attacks": "0.006211475",
+    "revision-dev": "0.006105650",
+    "approved-completion-2026-12": "0.009845780"
+  },
+  "outstanding_reservations": 0,
+  "bound_breaches": 0,
+  "effective_cap_usd": "2.09"
+}

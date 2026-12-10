@@ -1,0 +1,44 @@
+{
+  "B-A": {
+    "case_differences": [
+      {
+        "case": "f01_checkout",
+        "difference": "0"
+      },
+      {
+        "case": "f02_collision",
+        "difference": "0"
+      },
+      {
+        "case": "f03_blank",
+        "difference": "0"
+      },
+      {
+        "case": "f04_repair",
+        "difference": "-1/3"
+      }
+    ],
+    "mean_difference": "-1/12"
+  },
+  "C-B": {
+    "case_differences": [
+      {
+        "case": "f01_checkout",
+        "difference": "0"
+      },
+      {
+        "case": "f02_collision",
+        "difference": "1"
+      },
+      {
+        "case": "f03_blank",
+        "difference": "1"
+      },
+      {
+        "case": "f04_repair",
+        "difference": "1/3"
+      }
+    ],
+    "mean_difference": "7/12"
+  }
+}

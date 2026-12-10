@@ -1,0 +1,96 @@
+{
+  "exact_values_before_after": [
+    {
+      "reference": " \uff21\uff35\uff24\uff29\uff34\uff0d\uff19\uff11 ",
+      "normalized_reference": "order-30"
+    },
+    {
+      "reference": " \uff21\uff35\uff24\uff29\uff34\uff0d\uff19\uff11 ",
+      "normalized_reference": "audit-91"
+    }
+  ],
+  "schedule_slots": 36,
+  "case_blocks": 4,
+  "model_calls": 0,
+  "before_ready": false,
+  "after_ready": true,
+  "before_failures": [
+    {
+      "phase": "P3",
+      "code": "derived_equals",
+      "message": "The stored normalized reference differs from the declared transform."
+    },
+    {
+      "phase": "P3",
+      "code": "not_null",
+      "message": "One or more rows have a missing normalized reference."
+    },
+    {
+      "phase": "P4",
+      "code": "23514",
+      "unknown": false,
+      "message": "The writer's statement violates the check constraint."
+    },
+    {
+      "code": "repair_required",
+      "phase": "P2c",
+      "message": "Review the observed evidence before advancing."
+    }
+  ],
+  "before_replay": {
+    "original": {
+      "status": "failed",
+      "checks": [
+        {
+          "phase": "P5",
+          "assertion": "repaired_equals",
+          "passed": false
+        },
+        {
+          "phase": "P5",
+          "assertion": "expected_row_membership",
+          "passed": true
+        }
+      ]
+    },
+    "secondary": {
+      "status": "failed",
+      "applicable": 1,
+      "executed": [
+        0
+      ],
+      "skipped": [],
+      "unknown": [],
+      "complete": true,
+      "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+    }
+  },
+  "after_replay": {
+    "original": {
+      "status": "passed",
+      "checks": [
+        {
+          "phase": "P5",
+          "assertion": "repaired_equals",
+          "passed": true
+        },
+        {
+          "phase": "P5",
+          "assertion": "expected_row_membership",
+          "passed": true
+        }
+      ]
+    },
+    "secondary": {
+      "status": "passed",
+      "applicable": 1,
+      "executed": [
+        0
+      ],
+      "skipped": [],
+      "unknown": [],
+      "complete": true,
+      "execution_basis": "assertion receipt implies committed single write; unknown includes aborted writes"
+    }
+  }
+}

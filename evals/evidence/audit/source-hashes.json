@@ -1,0 +1,8 @@
+{
+  "evals/evidence/live/runs.jsonl.gz": "e87150404b0d2e2f49068fe45279d6a89b4a00dd7f4080389491fab011e442a9",
+  "evals/evidence/live/manifest.json": "3fa7ba57c9f0598e3c5b55965c295282f3566f2879ab36e294d96f2f54095144",
+  "evals/evidence/live/report.md": "570b0a8ca8a47746866e2529269fbbed9e1b85bc2b51620ac17f0416a712ddd5",
+  "evals/evidence/post-freeze/comparison/runs.jsonl.gz": "fd0fdaf2c2c9199e3afa4ab9c1ae248a6064671738233cc369fb55a6e7a8fd6b",
+  "evals/evidence/post-freeze/comparison/manifest.json": "7bd7268da3825a136e118a564666b64e5a3b579181864fabdd6d942b20878c33",
+  "evals/evidence/post-freeze/comparison/report.md": "b5171e0e47de78ad5130e658aeb7ead433ed3602f562ee0d0969c1a548e55e5d"
+}

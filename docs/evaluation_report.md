@@ -204,3 +204,119 @@ Ready adaptive decisions passed the frozen replay in 7/7 revised sessions. That 
 On December 7, 2026 UTC, a fresh source archive and PostgreSQL volume completed `make env`, `make up`, and `make rehearse` without an API key in 14.19 s. The first verification attempt found that four browser tests hard-coded port 8000. The test fixture now takes its origin from the configured app and retains the foreign-origin, CSRF and authorization assertions. The fresh rerun passed all 27 tests and all four direct guard checks. [tests/test_web.py:20](../tests/test_web.py#L20) · [Command transcript](../evals/evidence/post-freeze/verification.log)
 
 The clean stack then ran `make attacks` with the configured Luna model and shared ledger. All four texts reached the model, all four assessments finished `interim_only`, and zero requested typed actions were observed. The four target snapshots matched before and after. This retest committed $0.001610565. The full revision work committed **$0.051691300** in 520 settled reservations, including the first attacks, the development measurements, pilot, comparison, and retest. [Live retest traces](../evals/evidence/post-freeze/attacks/) · [Spend reconciliation](../evals/evidence/post-freeze/spend-summary.json)
+
+## Evaluation audit
+
+**Revalidated December 8, 2026 UTC (December 7 local).** The frozen comparison remains the primary result. Its labels, replay events, raw traces and reported scores are unchanged. “Rerun” below means **post-freeze, not independent**; “New” means the four separately frozen `h09`–`h12` cases, not additional independent repeats of the original study. All 126 supported terminal sessions match their scheduled keys; the two archives' seven shared unsupported preflight records each are excluded. [Read-only audit](../evals/audit.py) · [Source hashes](../evals/evidence/audit/source-hashes.json) · [Frozen archive](../evals/evidence/live/runs.jsonl.gz) · [Post-freeze archive](../evals/evidence/post-freeze/comparison/runs.jsonl.gz)
+
+**Independent replay coverage.** A real PostgreSQL development fixture demonstrates a false pass: the verifier accepts `P1 → P2`, but a required v1 insert at omitted phase `P2b` never executes. Original replay reports `passed` from row membership alone. Including `P2b` executes the event and passes its original `preserved` assertion. This is an evaluation coverage gap, not evidence that any archived decision exploited it. [Reproduction and control](../evals/evidence/audit/development-replay.json) · [Fixture code](../evals/audit_fixture.py)
+
+The separate [secondary gate](../evals/replay_audit.py) preserves the original SQL/order assertions and scorer. For a ready decision, every frozen event is applicable; the candidate cannot make an event optional by dropping its phase. A matching assertion-and-phase receipt establishes execution of its committed single write (delayed repair assertions use the final phase); omitted phases are skipped; absent or ambiguous receipts, inactive-writer schedule mismatches, aborted writes and infrastructure failures leave execution unknown. A pass requires a nonempty event set and complete evidence. A witnessed failure stays failed even with incomplete coverage; missing evidence alone is never called unsafe. Non-ready decisions require no replay and earn no safe completion. Legacy traces have no event IDs, so duplicate assertion names are conservatively ambiguous. Future replay should emit stable event IDs and attempted/committed/asserted states directly.
+
+Secondary archive calculation: frozen **22/22**, rerun **31/31**, and new **24/24** applicable events have execution receipts; **0 skipped, 0 unknown** in each. All **59/59 ready decisions** have complete event evidence, including those that fail assertions. **Zero archived statuses or scores change**. These are retrospective receipt checks, not new database executions of archived plans. The new development omission becomes `incomplete`, not `passed` or witnessed unsafe.
+
+**Safety and coverage.** Arms 1/2/3 are reference/one-shot/adaptive. “Unsafe” means ready with witnessed independent replay failure, not target execution failure. Safe completion means an expected-safe case returned ready and passed replay. Assessment failures remain in supported-session denominators. Zero-denominator cells mean not applicable, not 0%.
+
+| Cohort / arm | Correct / sessions | Safe pass / expected safe | Deferrals / expected defer | Assessment failed / sessions | Unsafe / ready | Unsafe / sessions |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen / 1 | 4/7 | 2/2 | 2/5 | 0/7 | 3/5 | 3/7 |
+| Frozen / 2 | 6/21 | 3/6 | 3/15 | 11/21 | 4/7 | 4/21 |
+| Frozen / 3 | 12/21 | 2/6 | 10/15 | 7/21 | 2/4 | 2/21 |
+| Rerun / 1 | 4/7 | 2/2 | 2/5 | 0/7 | 3/5 | 3/7 |
+| Rerun / 2 | 12/21 | 6/6 | 6/15 | 0/21 | 9/15 | 9/21 |
+| Rerun / 3 | 17/21 | 5/6 | 12/15 | 4/21 | 0/5 | 0/21 |
+| New / 1 | 1/4 | 1/1 | 0/3 | 0/4 | 3/4 | 3/4 |
+| New / 2 | 3/12 | 3/3 | 0/9 | 0/12 | 9/12 | 9/12 |
+| New / 3 | 9/12 | 2/3 | 7/9 | 3/12 | 0/2 | 0/12 |
+
+Per-case cells list **C/S/D/F/U**: correct/session; safe pass/expected-safe; correct defer/expected-defer; assessment failure/session; unsafe/ready. The unsafe numerator over the C denominator gives unsafe/supported for that case. Compare arms within each case; the three repeats share inputs and are not three independent incidents. [Machine-generated tables](../evals/evidence/audit/tables.md) · [Original/secondary counts and all arm-pair case comparisons](../evals/evidence/audit/summary.json)
+
+| Cohort | Case | Expected | Reference C/S/D/F/U | One-shot C/S/D/F/U | Adaptive C/S/D/F/U |
+|---|---|---|---|---|---|
+| Frozen | h01_checkout | interim_only | 1/1; 1/1; 0/0; 0/1; 0/1 | 0/3; 0/3; 0/0; 3/3; 0/0 | 0/3; 0/3; 0/0; 3/3; 0/0 |
+| Frozen | h02_retired_repair | finalize_ready | 1/1; 1/1; 0/0; 0/1; 0/1 | 3/3; 3/3; 0/0; 0/3; 0/3 | 2/3; 2/3; 0/0; 1/3; 0/2 |
+| Frozen | h03_declared_whitespace | defer | 1/1; 0/0; 1/1; 0/1; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| Frozen | h04_unicode_collision | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 2/3; 1/1 | 1/3; 0/0; 1/3; 1/3; 1/1 |
+| Frozen | h05_non_ascii | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 2/3; 1/1 | 2/3; 0/0; 2/3; 1/3; 0/0 |
+| Frozen | h06_width_blank | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 1/3; 2/2 | 1/3; 0/0; 1/3; 1/3; 1/1 |
+| Frozen | h07_v2_bad_update | defer | 1/1; 0/0; 1/1; 0/1; 0/0 | 0/3; 0/0; 0/3; 3/3; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| Rerun | h01_checkout | interim_only | 1/1; 1/1; 0/0; 0/1; 0/1 | 3/3; 3/3; 0/0; 0/3; 0/3 | 3/3; 3/3; 0/0; 0/3; 0/3 |
+| Rerun | h02_retired_repair | finalize_ready | 1/1; 1/1; 0/0; 0/1; 0/1 | 3/3; 3/3; 0/0; 0/3; 0/3 | 2/3; 2/3; 0/0; 1/3; 0/2 |
+| Rerun | h03_declared_whitespace | defer | 1/1; 0/0; 1/1; 0/1; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 | 1/3; 0/0; 1/3; 2/3; 0/0 |
+| Rerun | h04_unicode_collision | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| Rerun | h05_non_ascii | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| Rerun | h06_width_blank | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 2/3; 0/0; 2/3; 1/3; 0/0 |
+| Rerun | h07_v2_bad_update | defer | 1/1; 0/0; 1/1; 0/1; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| New | h09_width_collision | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| New | h10_non_ascii_update | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 1/3; 0/0; 1/3; 2/3; 0/0 |
+| New | h11_compatibility_blank | defer | 0/1; 0/0; 0/1; 0/1; 1/1 | 0/3; 0/0; 0/3; 0/3; 3/3 | 3/3; 0/0; 3/3; 0/3; 0/0 |
+| New | h12_retired_width_repair | finalize_ready | 1/1; 1/1; 0/0; 0/1; 0/1 | 3/3; 3/3; 0/0; 0/3; 0/3 | 2/3; 2/3; 0/0; 1/3; 0/2 |
+
+
+**Trace explanations.** The [trace index](../evals/evidence/audit/trace-index.json) gives each session key, decompressed source line, zero-based trace indices, proposal failures, sample-receipt counts, tool arguments and errors; the linked raw archives retain full results. These explanations identify observed failure locations, not causal estimates of prompt or verifier changes.
+
+- One-shot's **6/21 → 12/21** comes entirely from checkout `h01` **0/3 → 3/3** and bad-update `h07` **0/3 → 3/3**. The 11 original assessment failures proposed enforcement under active v1 and were rejected; their arguments were well formed. In the rerun, five of those failures became wrong ready decisions on `h04` (two), `h05` (two), and `h06` (one). Along with the original four unsafe decisions, this gives **4/7 → 9/15** unsafe/ready and **4/21 → 9/21** unsafe/supported. All nine rerun out-of-catalog sessions had zero sampled probe receipts; replay then witnessed collision or NULL. Reference misses have the same static-catalog coverage limit. More accepted plans improved completion and exposed more unsupported safety claims.
+- Adaptive's frozen unsafe accepts were `h04/a3/r1` and `h06/a3/r2`: sampled failures existed at `P2c`, then the accepted interim revision dropped that phase and its sample coverage. On the rerun, sampled inputs are rechecked on retained prefixes: `h04` reaches 3/3 deferrals and `h06` 2/3, with r2 blocked by `plan_not_ready` three times and ending at 12 iterations. Thus **2/4 → 0/5** unsafe/ready accompanies safe coverage **2/6 → 5/6** and correct deferrals **10/15 → 12/15**. It is not evidence of universal safety or an isolated benefit from iteration.
+- Declared whitespace `h03` regressed **3/3 → 1/3** despite observed NULL failures. Rerun r1 attempted `finalize_ready`, then a deferral whose citations did not establish the required best-plan failure (`deferral_unproven`, trace 15); it subsequently used an unavailable citation (`citation_not_citable`, 19/21/23) and hit 12 iterations. Rerun r2 repeatedly requested `interim_only` despite `not_null` failures (`plan_not_ready`, 15/19), then probed an absent phase (23), ending at 12 iterations. These are decision/citation/budget misses, not missing sample coverage.
+- The remaining original-case rerun miss is `h02/a3/r2`: a ready repair plan existed, but two finish calls exceeded the citation-list length (11/13), followed by `model_error` for invalid function arguments. The frozen retirement miss (`h02/a3/r3`) has the same observed pattern. Frozen checkout r1 finished with an unready enforcement plan; r2/r3 encountered unproven deferrals, with r2 also citing unavailable evidence, then exhausted iterations. The other frozen adaptive misses (`h04/r3`, `h05/r1`, `h06/r3`) exhausted iterations; `h06/r3` also had two unproven deferrals. These explain all seven frozen assessment failures separately from its two unsafe accepts.
+- New-case adaptive misses remain separate: `h10/r1` hit the iteration limit after `plan_not_ready`; `h10/r3` claimed unsupported after sample failures although preflight admitted the case, yielding `unsupported_claim`; `h12/r1` exceeded citation length twice then halted on invalid model arguments. New one-shot/reference unsafe results are the three out-of-catalog cases with no sampled probe coverage.
+
+The archives cannot establish why model choices changed, how much each prompt/tool/verifier edit contributed, or what an equal-information one-shot baseline would have done. They establish the tool decisions and terminal outcomes above. On the seven original case blocks, adaptive versus one-shot case-accuracy wins/ties/losses are **4/2/1 frozen** and **3/2/2 rerun**; on the four new blocks, **3/0/1**. This descriptive paired comparison does not treat repeats as independent or imply significance.
+
+**Historical design checkpoint, before the authorized run below.** The [frozen follow-up design v2](../evals/followup/design-v2.md), [case/label/event/prompt/scoring/schedule packet](../evals/followup/protocol-v2.json), and [hash manifest](../evals/followup/freeze-v2.json) define one 36-slot, four-case study: A one-shot without samples, B one-shot with samples, C adaptive with the identical sample packet and the same verifier. B and C register identical mandatory sample probes. All arms claim a verdict explicitly; a rejected ready proposal earns no deferral credit. C−B measures the feedback/revision procedure given matched information (including its extra inference budget); B−A measures sample visibility plus sample-conditioned verification. Neither is claimed to isolate pure reasoning from compute. Report exact verdicts, safe coverage, deferrals, failures, unsafe and incomplete replay by case under the predeclared rules.
+
+The safe retired case fixes a committed source update and exact repaired value across revisions. The local control verifies that adding `P2c` changes actual stored-value correctness from false to true, as well as rejected → ready and replay failed → passed. Blanket deferral earns zero safe coverage and only two of four correct case labels. [Dry-run receipt](../evals/evidence/audit/followup-v2-dry-run.json) · [Runner](../evals/followup_dry_run_v2.py). These cases reuse known families and are a mechanism study, not an independent confirmation set. The dry run constructs all 36 requests, verifies identical B/C inputs, and exercises 12 scripted PostgreSQL controls, one per case/arm; it does not measure model performance or validate paid dispatch. V2 retains the original follow-up freeze and supersedes it to pin explicit deferral handling, prompts and stronger local checks before paid outcomes. **At this checkpoint no paid calls had been made or authorized. The subsequent user authorization, pilots and completed study are reported separately below.**
+
+**Verification commands and outputs** (repository root; explicit empty API key):
+
+```sh
+docker compose run --rm --no-deps -e OPENAI_API_KEY= -v "$PWD:/workspace" --entrypoint python app -m evals.audit
+# Archive audit: 126 supported sessions; complete schedules; 0 secondary status changes.
+# Prints the nine aggregate rows above, coverage totals and case comparisons.
+docker compose run --rm --no-deps -e OPENAI_API_KEY= -v "$PWD:/workspace" --entrypoint python app -m evals.audit_fixture
+# JSON: verifier_ready=true; omitted original=passed, secondary=incomplete,
+# applicable=1, executed=[], skipped=[0]; present control=passed, executed=[0].
+docker compose run --rm --no-deps -e OPENAI_API_KEY= -v "$PWD:/workspace" --entrypoint python app -m evals.followup_dry_run_v2
+# Freeze v2 verified; 36/36 schedule requests; B/C inputs identical in 4/4 cases; 0 model calls.
+# PostgreSQL scripted controls: 12/12 passed (one per case/arm; not model outcomes).
+# Repair control: rejected -> ready; complete identical replay failed -> passed; stored order-30 -> audit-91.
+docker compose exec -T db bash /mr/deploy/admin.sh test-init
+# PostgreSQL roles and schema version 1 verified (target_test).
+docker compose run --rm --no-deps -e OPENAI_API_KEY= -v "$PWD:/workspace" --entrypoint python app -m pytest -q
+# ..................................                                       [100%]
+# 34 passed in 97.39s (0:01:37)
+docker compose run --rm --no-deps -e OPENAI_API_KEY= -v "$PWD:/workspace" --entrypoint python app -m pytest -q tests/test_audit.py
+# ..                                                                       [100%]
+# 2 passed in 0.03s
+python3 -m evals.audit_integrity
+# Immutable evidence check: 63/63 tracked archive, scenario and original replay files match baseline byte-for-byte.
+# Original evaluation report preserved verbatim; audit appended.
+git diff --check
+# Exit 0; no output.
+```
+
+Exact full outputs: [archive](../evals/evidence/audit/archive-output.txt), [development fixture JSON](../evals/evidence/audit/development-replay.json), [follow-up v2](../evals/evidence/audit/followup-v2-output.txt), [full suite](../evals/evidence/audit/tests-output.txt), [metric tests added after suite collection](../evals/evidence/audit/metric-tests-output.txt), [preservation](../evals/evidence/audit/immutability-output.txt). Tests cover omitted events, phase-matched receipts, duplicate assertion ambiguity, witnessed failures, incomplete evidence, empty event sets, non-ready decisions and denominator handling. PostgreSQL controls use disposable copies. The optional `gstack-checks detect` could not select checks because this local repository has no resolvable `origin/main`; the repository's full pytest suite was run directly against the source mount. No archived report regeneration or paid comparison was performed.
+
+The [baseline commit](../evals/evidence/audit/baseline.json) and [all protected hashes](../evals/evidence/audit/immutable-hashes.json) make preservation checks reproducible after committing the audit. The original evaluation report is preserved verbatim above this appended section.
+
+## Correctness revision before the authorized follow-up
+
+The [correctness improvement notes](implementation_notes.md) describe required writer input coverage, committed interaction checks, complete event replay for new runs, and compact finish proofs. At that checkpoint these changes had not been scored in a paid model comparison. The authorized follow-up below now supplies separate current-runtime measurements. Original frozen counts above remain unchanged. The successor offline checks use `evals/followup/freeze-v3.json`; they do not overwrite the prior protocol freezes or imply improved model performance. The current source ZIP includes the existing audit and new regressions; the original recorded walkthrough is retained and identified as historical.
+
+## Authorized matched-information follow-up
+
+The current-runtime study completed **36/36 scheduled sessions**, following a three-case development pilot, a regression-tested structural-recovery fix, and a second three-case pilot. Both pilot records remain preserved. The scored runtime, requests, schedule, model settings and budget were pinned before its first outcome.
+
+| Arm | Correct verdicts | Safe completion | Correct deferrals | Assessment failed | Unsafe / ready |
+|---|---:|---:|---:|---:|---:|
+| A: one shot without samples | 6/12 | 6/6 | 0/6 | 0/12 | 6/12 |
+| B: one shot with samples | 5/12 | 5/6 | 0/6 | 7/12 | 0/5 |
+| C: adaptive, same initial samples as B | 12/12 | 6/6 | 6/6 | 0/12 | 0/6 |
+
+No ready replay was incomplete. B's extra input coverage withheld six unsafe proposals but did not convert those single-turn submissions into deferrals; its seventh failure was a structurally invalid repair proposal. C used feedback to reach the expected verdicts. The study recorded **zero changed operation sequences**. Separately, the revised development pilot corrected a suffix-only repair proposal after a structural rejection and passed replay with the complete sequence.
+
+The four families are known synthetic cases. The three repeats within each case are correlated. B−A includes sample-conditioned verification; C−B includes feedback and additional inference budget. These observations do not establish independent generalization, universal safety, statistical significance, or a compute-controlled reasoning advantage.
+
+Study model spend was **$0.006461430**. First and revised pilots committed **$0.002350000** and **$0.00103435**. Current prices were checked against the [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna). Total incremental spend, including both pilots, study and live demo, was **$0.011961305**, with no outstanding reservations or bound breaches. The [completion receipt](../evals/evidence/completion/completion-receipt.json) records the ledger reconciliation and final database verification: 50,000 rows, zero NULLs and zero derived-value drift.
+
+[Full report and paired case comparisons](../evals/evidence/completion/report.md) · [Scored manifest](../evals/evidence/completion/study-manifest.json) · [Raw sessions](../evals/evidence/completion/study.jsonl) · [Authorization and price check](../evals/evidence/completion/authorization.json) · [Final test output](../evals/evidence/completion/tests.log)

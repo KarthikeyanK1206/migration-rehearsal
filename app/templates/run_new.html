@@ -13,6 +13,7 @@
     {% endfor %}
   </select>
   {% for item in prepared %}<template id="preset-{{ item.id }}">{{ item.yaml }}</template>{% endfor %}
+  <p>Optional <code>writer_inputs</code>: up to 20 source values (160 characters each, or null). These inputs are checked automatically before readiness.</p>
   <label for="declaration">Migration and writer declaration (YAML)</label>
   <textarea id="declaration" name="specification" rows="15" spellcheck="false" maxlength="12000"
     {% if error %}aria-describedby="form-errors" aria-invalid="true"{% endif %}>{{ source }}</textarea>

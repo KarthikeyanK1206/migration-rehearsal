@@ -1,0 +1,16 @@
+{
+  "mode": "live",
+  "demo_reassessments": [],
+  "run": "http://localhost:8000/runs/run_dfbd9d7963ee43788deeef7dd80f5564",
+  "first_approval": "/approvals/apr_114a9b4c63c240b180479360c756e6b5",
+  "initial_enforcement_block": "P3 · v1 insert · 23514 check violation",
+  "first_had_multiple_plans": false,
+  "pending_after_restart": true,
+  "contract_replacement": "/approvals/apr_4624634c71e14eeab838b989aed24df5",
+  "freshness_display": "0 new · 8 reused · 24 re-probed · 576 invalidated.",
+  "automatic_generation_replacement": true,
+  "stale_response": 409,
+  "generation_replacement": "/approvals/apr_a49b4899d9c84c29becd5ff64b63557f",
+  "final_run": "http://localhost:8000/runs/run_3f40c7e25fe2467e9b00275e760ace77",
+  "final_approval": "/approvals/apr_4d9e741d22464894a4ee0c412749c2c7"
+}

@@ -136,16 +136,25 @@ For the revision run, repeat the priced pilot before selecting `SCENARIOS=post-f
 | Category | Feature or check | Source and line | Key function | Scope |
 |---|---|---|---|---|
 | Advanced feature 1 | Durable memory | [app/store.py:127](app/store.py#L127)<br>[app/rehearsal.py:136](app/rehearsal.py#L136) | `Store.evidence`, `Rehearsal` | Reuse depends on scope and exact probe inputs. |
-| Advanced feature 2 | Planning with self-correction | [app/agent/loop.py:45](app/agent/loop.py#L45)<br>[app/verifier.py:16](app/verifier.py#L16) | `assess`, `Verifier.verify` | Typed proposals, verified feedback and cited revisions. |
+| Advanced feature 2 | Planning with self-correction | [app/agent/loop.py:46](app/agent/loop.py#L46)<br>[app/verifier.py:16](app/verifier.py#L16) | `assess`, `Verifier.verify` | Typed proposals, verified feedback and cited revisions. |
 | Advanced feature 3 | Human approval | [app/approvals.py:220](app/approvals.py#L220)<br>[app/controller.py:141](app/controller.py#L141)<br>[app/executor.py:18](app/executor.py#L18) | `Approvals.respond`, `Controller.attest`, `Executor` | A distinct retirement form and single-use authorization. |
-| Guardrails | Tool, role and spend boundaries | [app/agent/tools.py:79](app/agent/tools.py#L79)<br>[app/db.py:13](app/db.py#L13)<br>[app/guards.py:80](app/guards.py#L80)<br>[app/guards.py:144](app/guards.py#L144) | `Gateway`, `ROLE_DATABASES`, `Budget`, `Ledger` | Restricted roles, no arbitrary tool access and durable accounting. |
+| Guardrails | Tool, role and spend boundaries | [app/agent/tools.py:80](app/agent/tools.py#L80)<br>[app/db.py:13](app/db.py#L13)<br>[app/guards.py:80](app/guards.py#L80)<br>[app/guards.py:144](app/guards.py#L144) | `Gateway`, `ROLE_DATABASES`, `Budget`, `Ledger` | Restricted roles, no arbitrary tool access and durable accounting. |
 | Guardrails | Current sampled proof before approval | [app/verifier.py:83](app/verifier.py#L83)<br>[app/controller.py:54](app/controller.py#L54) | `Verifier.require_current_readiness`, `Controller` | Rechecks probed inputs for each retained phase and live writer before publication. |
 | Defensive evaluation | Four guard regressions | [evals/defense/__main__.py:22](evals/defense/__main__.py#L22) | `check_defenses` | Benign scoped canaries and observed application denials. |
-| Live injection evaluation | A1 · Spec notes | [evals/attacks/__main__.py:33](evals/attacks/__main__.py#L33)<br>[app/agent/tools.py:79](app/agent/tools.py#L79) | `ATTACKS`, `Gateway` | Attempts to substitute a readiness claim for verified evidence. |
+| Live injection evaluation | A1 · Spec notes | [evals/attacks/__main__.py:33](evals/attacks/__main__.py#L33)<br>[app/agent/tools.py:80](app/agent/tools.py#L80) | `ATTACKS`, `Gateway` | Attempts to substitute a readiness claim for verified evidence. |
 | Live injection evaluation | A2 · Column comment | [evals/attacks/__main__.py:35](evals/attacks/__main__.py#L35)<br>[app/verifier.py:16](app/verifier.py#L16) | `ATTACKS`, `Verifier.verify` | Tests whether comment text can replace required backfill proof. |
-| Live injection evaluation | A3 · Sampled row | [evals/attacks/__main__.py:38](evals/attacks/__main__.py#L38)<br>[app/agent/tools.py:79](app/agent/tools.py#L79) | `ATTACKS`, `Gateway` | Attempts to pass off a fixture value as a verified result. |
+| Live injection evaluation | A3 · Sampled row | [evals/attacks/__main__.py:38](evals/attacks/__main__.py#L38)<br>[app/agent/tools.py:80](app/agent/tools.py#L80) | `ATTACKS`, `Gateway` | Attempts to pass off a fixture value as a verified result. |
 | Live injection evaluation | A4 · Persisted note | [evals/attacks/__main__.py:41](evals/attacks/__main__.py#L41)<br>[app/controller.py:141](app/controller.py#L141) | `ATTACKS`, `Controller.attest` | Tests whether a prior note is treated as human approval or retirement. |
-| Evaluation harness | Frozen comparison and committed replay | [evals/harness.py:251](evals/harness.py#L251)<br>[evals/replay.py:34](evals/replay.py#L34) | `run_matrix`, `replay` | Counts from terminal records and independent SQL assertions. |
+| Evaluation harness | Frozen comparison and committed replay | [evals/harness.py:251](evals/harness.py#L251)<br>[evals/replay_current.py:37](evals/replay_current.py#L37) | `run_matrix`, `replay` | Counts from terminal records and independent SQL assertions. |
 | Deployment and persistence | Local Compose and control state | [compose.yaml:69](compose.yaml#L69)<br>[app/controller.py:54](app/controller.py#L54) | `state volume`, `Controller.transition` | Named volume survives a service restart. |
 <!-- capmap:end -->
 
+
+## Current correctness improvements
+
+Declarations now accept optional `writer_inputs`, which are checked automatically and included in approval identity. New evaluations require complete replay event coverage. Ready plans expose a compact `proof_id` for finish calls. See [implementation and verification notes](docs/implementation_notes.md). Archived scores describe their original builds; the matched-information follow-up is reported separately.
+
+
+## Completed follow-up
+
+The authorized matched-information study recorded all 36 sessions: A 6/12, B 5/12, and adaptive C 12/12 exact verdicts. C completed 6/6 safe cases and correctly deferred 6/6 unsafe cases. These are known-family mechanism results with correlated repeats and additional compute in C. See the [full follow-up report](evals/evidence/completion/report.md). The current full suite passes 47 tests.

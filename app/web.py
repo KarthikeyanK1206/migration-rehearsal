@@ -69,6 +69,7 @@ def decorate(result, declaration):
         "first": first, "final": final, "final_matrix": matrix(final, first, evidence, conditions),
         "first_matrix": matrix(first, final, evidence, conditions) if first != final else [],
         "changed": changed, "evidence": evidence, "lookup": lookup,
+        "writer_inputs": declaration.get("writer_inputs", []),
     }
 
 

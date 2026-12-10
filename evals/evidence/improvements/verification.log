@@ -1,0 +1,577 @@
+ Container migration-rehearsal-app-run-8e77dbffdeb7 Creating 
+ Container migration-rehearsal-app-run-8e77dbffdeb7 Created 
+..FFFF.F.FFF                                                             [100%]
+=================================== FAILURES ===================================
+________ test_required_inputs_detect_committed_pair_collisions[insert] _________
+
+pg_store = <app.store.Store object at 0xffff9b98dd30>, operation = 'insert'
+
+    @pytest.mark.postgres
+    @pytest.mark.parametrize("operation", ["insert", "update", "insert_update"])
+    def test_required_inputs_detect_committed_pair_collisions(pg_store, operation):
+        spec = parse_spec((ROOT / "evals/scenarios/demo.yaml").read_text())
+        spec = spec.model_copy(update={"invariants": [*spec.invariants, "unique"],
+                                      "writer_inputs": [" CUSTOMER-X ", "customer-x"]})
+        with pg_store.job_lease() as lease, Rehearsal(pg_store, lease, new_id("pair"), spec, memory=False) as engine:
+            assert engine.probed_samples  # no model sampling call is necessary
+            failures = engine.interactions(INTERIM)
+            assert any(f.get("interaction") == operation and f["code"] == "unique" for f in failures)
+>           plan = Verifier(engine).verify(INTERIM, version=1)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_coverage.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9b8412b0>
+ops = ('P1', 'P2', 'P2b')
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+________ test_required_inputs_detect_committed_pair_collisions[update] _________
+
+pg_store = <app.store.Store object at 0xffff9b98dd30>, operation = 'update'
+
+    @pytest.mark.postgres
+    @pytest.mark.parametrize("operation", ["insert", "update", "insert_update"])
+    def test_required_inputs_detect_committed_pair_collisions(pg_store, operation):
+        spec = parse_spec((ROOT / "evals/scenarios/demo.yaml").read_text())
+        spec = spec.model_copy(update={"invariants": [*spec.invariants, "unique"],
+                                      "writer_inputs": [" CUSTOMER-X ", "customer-x"]})
+        with pg_store.job_lease() as lease, Rehearsal(pg_store, lease, new_id("pair"), spec, memory=False) as engine:
+            assert engine.probed_samples  # no model sampling call is necessary
+            failures = engine.interactions(INTERIM)
+            assert any(f.get("interaction") == operation and f["code"] == "unique" for f in failures)
+>           plan = Verifier(engine).verify(INTERIM, version=1)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_coverage.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9cc82c10>
+ops = ('P1', 'P2', 'P2b')
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+_____ test_required_inputs_detect_committed_pair_collisions[insert_update] _____
+
+pg_store = <app.store.Store object at 0xffff9b98dd30>
+operation = 'insert_update'
+
+    @pytest.mark.postgres
+    @pytest.mark.parametrize("operation", ["insert", "update", "insert_update"])
+    def test_required_inputs_detect_committed_pair_collisions(pg_store, operation):
+        spec = parse_spec((ROOT / "evals/scenarios/demo.yaml").read_text())
+        spec = spec.model_copy(update={"invariants": [*spec.invariants, "unique"],
+                                      "writer_inputs": [" CUSTOMER-X ", "customer-x"]})
+        with pg_store.job_lease() as lease, Rehearsal(pg_store, lease, new_id("pair"), spec, memory=False) as engine:
+            assert engine.probed_samples  # no model sampling call is necessary
+            failures = engine.interactions(INTERIM)
+            assert any(f.get("interaction") == operation and f["code"] == "unique" for f in failures)
+>           plan = Verifier(engine).verify(INTERIM, version=1)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_coverage.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9b70c910>
+ops = ('P1', 'P2', 'P2b')
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+____________________ test_finish_uses_compact_current_proof ____________________
+
+pg_store = <app.store.Store object at 0xffff9b98dd30>
+
+    @pytest.mark.postgres
+    def test_finish_uses_compact_current_proof(pg_store):
+        spec = parse_spec((ROOT / "evals/scenarios/demo.yaml").read_text())
+        with pg_store.job_lease() as lease, Rehearsal(pg_store, lease, new_id("proof"), spec, memory=False) as engine:
+            gateway = Gateway(engine, Budget(engine.settings))
+>           result = gateway.call("propose_plan", json.dumps({"ops": INTERIM, "citations": []}))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_coverage.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/agent/tools.py:137: in call
+    output = getattr(self, name)(data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+app/agent/tools.py:169: in propose_plan
+    plan = self.evaluate(data.ops, tuple(data.citations))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/agent/tools.py:116: in evaluate
+    plan = self.check_plan(ops, version=len(self.plans) + 1, citations=citations)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/agent/tools.py:107: in check_plan
+    plan = self.verifier.verify(tuple(ops), version=version, citations=citations)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9b5e8180>
+ops = ('P1', 'P2', 'P2b')
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+____________ test_browser_persists_approval_across_process_creation ____________
+
+test_store = <app.store.Store object at 0xffff9b98dd30>
+
+    def test_browser_persists_approval_across_process_creation(test_store):
+        controller = Controller(test_store, "target_test")
+        settings = test_store.db.settings
+        with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+            response = start(client)
+            assert response.status_code == 303
+            run_url = response.headers["location"]
+>           assert controller.perform_next()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_web.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/controller.py:262: in perform_next
+    assessment = reference(engine, publish)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+evals/baselines.py:16: in reference
+    first = verifier.verify(canonical, version=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9b60a190>
+ops = ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P4', ...]
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+----------------------------- Captured stdout call -----------------------------
+{"event": "run_queued", "run_id": "run_61c243b1d57c41d193fcc3cf09c783fa", "mode": "local"}
+{"event": "rehearsal_started", "run_id": "run_61c243b1d57c41d193fcc3cf09c783fa", "revision": 1}
+______________ test_origin_csrf_token_and_escaping_with_redaction ______________
+
+test_store = <app.store.Store object at 0xffff9b98dd30>
+capsys = <_pytest.capture.CaptureFixture object at 0xffff9b7474d0>
+
+    def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
+        controller = Controller(test_store, "target_test")
+        settings = test_store.db.settings
+        actual = settings.approver_token.get_secret_value()
+        rejected = "sentinel-value-that-is-never-echoed"
+        using = DEMO.split("notes:", 1)[0] + f'notes: "Literal <em>markup</em> {actual}"\n'
+        with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+            initialized = start(client, using)
+            assert initialized.status_code == 303
+>           assert controller.perform_next()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_web.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/controller.py:262: in perform_next
+    assessment = reference(engine, publish)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+evals/baselines.py:16: in reference
+    first = verifier.verify(canonical, version=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9b866fd0>
+ops = ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P4', ...]
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+----------------------------- Captured stdout call -----------------------------
+{"event": "run_queued", "run_id": "run_1c9e761da2d448a78447fcd46c88e920", "mode": "local"}
+{"event": "rehearsal_started", "run_id": "run_1c9e761da2d448a78447fcd46c88e920", "revision": 1}
+_____________ test_unavailable_recheck_keeps_pending_form_disabled _____________
+
+test_store = <app.store.Store object at 0xffff9b98dd30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff9b6096e0>
+
+    def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch):
+        controller = Controller(test_store, "target_test")
+        settings = test_store.db.settings
+        with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+            response = start(client)
+>           assert controller.perform_next()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_web.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/controller.py:262: in perform_next
+    assessment = reference(engine, publish)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+evals/baselines.py:16: in reference
+    first = verifier.verify(canonical, version=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9a3388a0>
+ops = ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P4', ...]
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+----------------------------- Captured stdout call -----------------------------
+{"event": "run_queued", "run_id": "run_51a6f4fe35b84d5fbeb70ed3c2f0dd4c", "mode": "local"}
+{"event": "rehearsal_started", "run_id": "run_51a6f4fe35b84d5fbeb70ed3c2f0dd4c", "revision": 1}
+__________________ test_browser_declared_inputs_are_mandatory __________________
+
+test_store = <app.store.Store object at 0xffff9b98dd30>
+
+    def test_browser_declared_inputs_are_mandatory(test_store):
+        controller = Controller(test_store, "target_test")
+        settings = test_store.db.settings
+        source = DEMO.replace("lower_trim", "null_if_blank") + '\nwriter_inputs: ["   "]\n'
+        with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+            response = start(client, source)
+            assert response.status_code == 303
+>           assert controller.perform_next()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_web.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/controller.py:262: in perform_next
+    assessment = reference(engine, publish)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+evals/baselines.py:16: in reference
+    first = verifier.verify(canonical, version=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/verifier.py:44: in verify
+    proof = engine.history(ops)
+            ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.rehearsal.Rehearsal object at 0xffff9a33ad70>
+ops = ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P4', ...]
+
+    def history(self, ops):
+        """Commit a defined writer schedule as the phases advance."""
+        rows = self.settings.fixture_rows
+        inserted = []
+        events = []
+        stats = {}
+        fingerprints = {"P0": self.base_fingerprint}
+        failures = []
+        with self.isolated(ops, "history") as conn:
+            for ordinal, phase in enumerate(("P0", *ops)):
+                self.check_deadline()
+                has_column = phase != "P0"
+                if has_column:
+                    try:
+                        self.apply(conn, phase)
+                        fingerprints[phase] = fingerprint(conn)
+                    except psycopg.Error as exc:
+                        failures.append({"phase": phase, "code": exc.sqlstate or "unknown",
+                                         "unknown": not bool(domain_failure(exc))})
+                        break
+                before = catalog.measure(conn, self.spec, has_column, rows + len(inserted), rows, inserted)
+                for writer_index, (writer, live) in enumerate(self.retire_schedule(phase).items()):
+                    if not live:
+                        continue
+                    for operation in OPERATIONS:
+                        number = ordinal * 10 + writer_index
+                        low_late = phase == "P2" and writer == "v1"
+                        row_id = (-9 if low_late else rows + 1000 + number) if operation == "insert" else 7 + writer_index
+                        reference = f" HISTORICAL-{number}-{operation} "
+                        try:
+                            with conn.transaction():
+                                changed = catalog.write_row(conn, self.spec, writer, operation, row_id, reference)
+                                if changed != 1:
+                                    failures.append({"phase": phase, "code": "row_count_preserved"})
+>                           if op == "insert" and changed == 1:
+                               ^^
+E                           NameError: name 'op' is not defined
+
+app/rehearsal.py:474: NameError
+----------------------------- Captured stdout call -----------------------------
+{"event": "run_queued", "run_id": "run_eae1d59dbf944dbd853ed8bd7526705b", "mode": "local"}
+{"event": "rehearsal_started", "run_id": "run_eae1d59dbf944dbd853ed8bd7526705b", "revision": 1}
+=========================== short test summary info ============================
+FAILED tests/test_coverage.py::test_required_inputs_detect_committed_pair_collisions[insert]
+FAILED tests/test_coverage.py::test_required_inputs_detect_committed_pair_collisions[update]
+FAILED tests/test_coverage.py::test_required_inputs_detect_committed_pair_collisions[insert_update]
+FAILED tests/test_coverage.py::test_finish_uses_compact_current_proof - NameE...
+FAILED tests/test_web.py::test_browser_persists_approval_across_process_creation
+FAILED tests/test_web.py::test_origin_csrf_token_and_escaping_with_redaction
+FAILED tests/test_web.py::test_unavailable_recheck_keeps_pending_form_disabled
+FAILED tests/test_web.py::test_browser_declared_inputs_are_mandatory - NameEr...
+8 failed, 4 passed in 18.94s
+

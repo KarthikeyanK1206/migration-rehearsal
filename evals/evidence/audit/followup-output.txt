@@ -1,0 +1,2 @@
+Freeze verified; 36/36 schedule slots; 4 case blocks; 0 model calls.
+Repair control: verifier rejected -> ready; identical replay assertion failed -> passed.
