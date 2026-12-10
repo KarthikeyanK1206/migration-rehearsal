@@ -23,7 +23,8 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import signing_sheet, status_view
+from .presentation import (STAGE_NAMES, findings, signing_sheet, split, stage_of, status_view, step_sql,
+                           tested_scope, where)
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -47,7 +48,6 @@ VERDICT_WORDS = {
     "interim_only": "Stage 1 can proceed", "finalize_ready": "Stage 2 can proceed", "defer": "Can't proceed yet",
     "unsupported": "Not supported", "assessment_failed": "Rehearsal failed",
 }
-TARGET_LIMIT = "This rehearsal covers declared writer behaviors and synthetic inputs for orders."
 COOKIE = "mr_review"
 MAX_FORM = 45_000
 
@@ -85,7 +85,7 @@ def create_app(settings, *, controller=None, worker=True):
     templates.env.filters.update(state_label=label, safe_json=canonical,
                                  number=lambda value: f"{value:,}",
                                  verdict_words=lambda verdict: VERDICT_WORDS.get(verdict, "—"))
-    templates.env.globals.update(sqlstates=STATE_NAMES, declared_limit=TARGET_LIMIT, active_states=(*ACTIVE, "executing"))
+    templates.env.globals.update(sqlstates=STATE_NAMES, active_states=(*ACTIVE, "executing"))
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -240,9 +240,31 @@ def create_app(settings, *, controller=None, worker=True):
 
     def run_page(request, run_id, problem=None, edited=None):
         run = store.run_snapshot(run_id)
-        return render(request, "run", problem.status if problem else 200, title="Rehearsal",
-                      run=run, view=run_view(run), error=problem.envelope() if problem else None,
-                      edited=edited, variant=preset_content("dual_update"), **decorate(run["result"], run["declaration"]))
+        known = facts(run)
+        with store.connect() as conn:
+            stage = stage_of(run, store.attestations(conn, controller.target_id))
+        shown = decorate(run["result"], run["declaration"])
+        verdict = None if run["state"] in ACTIVE else run.get("verdict")
+        plans = run["result"].get("plans") or [{}]
+        # An active run still holds the previous revision's receipts, so none are summarised yet.
+        report = None if run["state"] in ACTIVE or not shown["evidence"] else findings(
+            shown["evidence"], run["declaration"].get("conditions"), plans[-1].get("enforcement_reason"))
+        done = bool(known["execution"]) and known["execution"]["state"] == "done"
+        unlinked = [item for item in run["result"].get("deferral", []) if not item.get("evidence_id")]
+        title = "Rehearsal" if run.get("verdict") == "unsupported" else STAGE_NAMES[stage]
+        return render(request, "run", problem.status if problem else 200, title=title,
+                      run=run, view=status_view(run, stage=stage, **known),
+                      error=problem.envelope() if problem else None, edited=edited, stage=stage,
+                      report=report, ready=verdict in ("interim_only", "finalize_ready"), unlinked=unlinked[:8],
+                      active=run["state"] in ACTIVE,
+                      split=split(shown["final"], verdict, settings.fixture_rows, done,
+                                  retired=(known["retirement"] or {}).get("action") == "retire",
+                                  complete="P5" in known["target"]["prefix"]),
+                      sql_steps=step_sql(shown["final"], run["declaration"].get("transform")),
+                      execution_where=where(known["execution"], run["target_id"]) if known["execution"] else None,
+                      freshness=run["result"].get("freshness"),
+                      coverage=tested_scope(run["declaration"], shown["evidence"], settings.fixture_rows),
+                      variant=preset_content("dual_update"), **shown)
 
     def approval_page(request, approval_id, problem=None, rejecting=False):
         view = controller.approvals.view(approval_id)
@@ -262,7 +284,8 @@ def create_app(settings, *, controller=None, worker=True):
                    "consumed_at": (known["execution"] or {}).get("consumed_at")}
         # A stale request whose run is re-checking also shows the run's own live status.
         recheck = run_view(run) if approval["state"] == "stale" and run["state"] in ACTIVE else None
-        return render(request, "approval", status, title="Approval", **view,
+        execution_where = where(known["execution"], run["target_id"]) if known["execution"] else None
+        return render(request, "approval", status, title="Approval", execution_where=execution_where, **view,
                       approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
                       decision_error=issue.envelope() if issue else None, recheck=recheck,
                       view=status_view(run, details, successor=view["successor"], **known),

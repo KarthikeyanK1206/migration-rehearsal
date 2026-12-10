@@ -138,6 +138,11 @@ def matrix(plan, alternative, evidence, conditions):
         return []
     rows = []
     phases = set(plan["ops"]) | set(alternative["ops"] if alternative else ())
+    tested = {}
+    for item in evidence:
+        if item["validity"] == "valid" and item.get("phase"):
+            tested.setdefault((item["phase"], item["writer"], item["operation"]), []).append(item)
+    phases |= {phase for phase, _, _ in tested}
     rank = {"pass": 0, "unknown": 1, "invariant_failed": 2, "rejected": 3}
     by_prefix = {}
     for item in evidence:
@@ -147,16 +152,18 @@ def matrix(plan, alternative, evidence, conditions):
     for phase in ("P0", *(p for p in catalog.PHASES if p in phases)):
         cells = []
         present = phase == "P0" or phase in plan["ops"]
+        outside = not present and any(key[0] == phase for key in tested)
         prefix = [] if phase == "P0" or not present else plan["ops"][:plan["ops"].index(phase) + 1]
         for writer in ("v1", "v2"):
             active = ((phase != "P0" if writer == "v2" else
                        phase == "P0" or not plan["retired"] or phase in plan["historic_prefix"]))
             for operation in ("insert", "update"):
-                if not present or not active:
-                    label = "Not in this plan" if not present else "N/A"
+                if not (present or outside) or not active:
+                    label = "N/A" if present or outside else "Not in this plan"
                     cells.append({"outcome": "structural", "label": label})
                     continue
-                items = by_prefix.get((digest(prefix), writer, operation), [])
+                items = (tested.get((phase, writer, operation), []) if outside
+                         else by_prefix.get((digest(prefix), writer, operation), []))
                 worst = max(items, key=lambda item: (rank[item["outcome"]], bool(item["code"]))) if items else None
                 measured = {item["condition"] for item in items if item["condition"] in conditions}
                 missing = len(measured) != len(conditions)
@@ -168,6 +175,6 @@ def matrix(plan, alternative, evidence, conditions):
                               "required": len(conditions), "items": items,
                               "fails": sum(x["outcome"] in ("invariant_failed", "rejected") for x in items)})
         rows.append({"phase": phase, "title": catalog.PHASE_TITLES[phase], "cells": cells,
-                     "historic": phase in plan["historic_prefix"]})
+                     "historic": phase in plan["historic_prefix"], "outside": outside})
     return rows
 

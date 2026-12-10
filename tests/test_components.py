@@ -10,10 +10,12 @@ from app.agent.llm import LiveModel
 from app.agent.tools import TOOLS, tool_definitions
 from app.catalog import valid_order
 from app.config import ROOT
+from app.consequences import consequence
 from app.controller import TRANSITIONS
 from app.errors import Problem
 from app.guards import Budget, Ledger, load_price
 from app.identity import digest
+from app.presentation import findings, split
 from app.spec import parse_spec
 from app.verifier import matrix
 from evals.cost import repair
@@ -194,3 +196,36 @@ def test_live_model_can_disable_paid_retries(settings, monkeypatch):
         assert len(calls) == 1
         assert model.budget.counts["model_calls"] == 1
         assert next(iter(model.ledger.audit().values()))["outcome"] == "rejected"
+
+
+def test_findings_and_grid_keep_the_rejection_that_forced_the_wait():
+    """The interim plan stops at P2b, but P3 is why the rest has to wait."""
+    def receipt(prefix, writer, operation, outcome="pass", code=None):
+        return {"id": f"ev_{len(prefix)}_{writer}_{operation}", "phase": prefix[-1], "writer": writer,
+                "operation": operation, "condition": "baseline", "validity": "valid", "outcome": outcome,
+                "code": code, "dependencies": {"prefix": digest(prefix)}}
+
+    ops = ["P1", "P2", "P2b"]
+    evidence = [receipt(ops[:n], writer, operation) for n in (1, 2, 3) for writer in ("v1", "v2")
+                for operation in ("insert", "update")]
+    blocker = receipt([*ops, "P3"], "v1", "insert", "rejected", "23514")
+    evidence.append(blocker)
+    blocked, = findings(evidence, ["baseline"], blocker["id"])["blocks"]
+    assert (blocked["stage"], blocked["who"], blocked["id"]) == (2, "old checkout insert", blocker["id"])
+    assert blocked["sentence"] == consequence("23514", "v1", "insert")
+    plan = {"ops": ops, "retired": False, "historic_prefix": []}
+    rows = matrix(plan, None, evidence, ["baseline"])
+    assert [row["phase"] for row in rows] == ["P0", *ops, "P3"]
+    assert rows[-1]["outside"] and rows[-1]["cells"][0]["outcome"] == "rejected"
+    assert rows[-1]["cells"][1]["outcome"] == "untested"
+    assert not any(row["outside"] for row in rows[:-1])
+
+
+def test_split_stops_waiting_once_retirement_or_stage_2_is_recorded():
+    plan = {"ops": ["P1", "P2", "P2b"], "historic_prefix": []}
+    first = split(plan, "interim_only", 50000, False)
+    assert first["now_title"] == "Can proceed now · Stage 1" and "Fill existing orders (50,000)" in first["now"]
+    assert len(first["wait"]) == 4 and first["wait_reason"] == "Waiting for: old checkout retirement"
+    assert "retirement is recorded" in split(plan, "interim_only", 50000, True, retired=True)["wait_reason"]
+    assert not split(plan, "interim_only", 50000, True, retired=True, complete=True)["wait"]
+    assert split(plan, "defer", 50000, False) is None

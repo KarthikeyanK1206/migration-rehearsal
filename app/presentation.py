@@ -1,6 +1,6 @@
 """Words for backend states. Read-only: nothing here decides what may run."""
 
-from .catalog import DATA_PHASES, PHASES
+from .catalog import DATA_PHASES, PHASES, TRANSFORM_SQL, rendered_sql
 from .consequences import STATE_NAMES, consequence
 from .spec import CONDITIONS
 from .store import ACTIVE
@@ -13,6 +13,7 @@ STEP_TITLES = {
 }
 WRITER_WORDS = {"v1": "old checkout", "v2": "new checkout"}
 STAGES = {"interim_only": 1, "finalize_ready": 2}
+STAGE_NAMES = {1: "Stage 1 · Add and fill the field", 2: "Stage 2 · Make the field required"}
 EXECUTION_FAILURES = ("failed", "verification_failed", "blocked")
 GUARD = ("Do this only after the last old checkout instance has stopped. "
          "Recording it expires pending approvals.")
@@ -81,6 +82,26 @@ def findings(evidence, conditions=None, cited=None):
             "cleanup": [x for x in items if x["group"] == "cleanup"], "passed": passed}
 
 
+def tested_scope(spec, evidence, rows):
+    """What the rehearsal covered, and what it did not."""
+    conditions = spec.get("conditions") or ["baseline"]
+    inputs = len(spec.get("writer_inputs") or [])
+    tested = [f"{', '.join(c.replace('_', ' ') for c in conditions)} inputs"]
+    if inputs:
+        tested.append(f"{inputs} declared writer {'input' if inputs == 1 else 'inputs'}")
+    probed = {item["condition"] for item in evidence if item.get("validity") == "valid"}
+    outside = [c for c in CONDITIONS if c not in conditions]
+    explored = [c.replace("_", " ") for c in outside if c in probed]
+    skipped = [c.replace("_", " ") for c in outside if c not in probed]
+    gaps = [f"Also explored, but not part of the verdict: {', '.join(explored)}." if explored else "",
+            f"Input conditions not tested: {', '.join(skipped)}." if skipped else ""]
+    return {
+        "scope": (f"Rehearsed on copies with v1 and v2 as declared, {', '.join(tested)}, {rows:,} synthetic rows. "
+                  "Writers not declared here were not tested."),
+        "untested": " ".join(filter(None, gaps)),
+    }
+
+
 def step_sentence(phase, rows, batch):
     pace = f", {batch:,} at a time" if phase in DATA_PHASES and batch else ""
     return {
@@ -115,16 +136,6 @@ def signing_sheet(intent, rows):
         risks = [item["sentence"] for item in found["blocks"]]
         risks.append("This relies on the record that old checkout has stopped. If it is still running, "
                      "its new orders will be rejected.")
-    inputs = len(spec.get("writer_inputs") or [])
-    tested = [f"{', '.join(c.replace('_', ' ') for c in conditions)} inputs"]
-    if inputs:
-        tested.append(f"{inputs} declared writer {'input' if inputs == 1 else 'inputs'}")
-    probed = {item["condition"] for item in evidence if item.get("validity") == "valid"}
-    outside = [c for c in CONDITIONS if c not in conditions]
-    explored = [c.replace("_", " ") for c in outside if c in probed]
-    skipped = [c.replace("_", " ") for c in outside if c not in probed]
-    gaps = [f"Also explored, but not part of the verdict: {', '.join(explored)}." if explored else "",
-            f"Input conditions not tested: {', '.join(skipped)}." if skipped else ""]
     statements = sum(len(step["sql"]) for step in intent["ops"] if step["phase"] in intent["delta"])
     return {
         "stage": stage,
@@ -137,10 +148,44 @@ def signing_sheet(intent, rows):
         "not_done": ("It does not make the field required. That is Stage 2, after old checkout is retired."
                      if stage == 1 else "It completes the change. Nothing is left for a later step."),
         "risks": list(dict.fromkeys(risks)),
-        "scope": (f"Rehearsed on copies with v1 and v2 as declared, {', '.join(tested)}, {rows:,} synthetic rows. "
-                  "Writers not declared here were not tested."),
-        "untested": " ".join(filter(None, gaps)),
+        **tested_scope(spec, evidence, rows),
     }
+
+
+def stage_of(run, attestations=()):
+    """A verdict names its stage. Without one, the retirement record at the start of the run does."""
+    if run.get("verdict") in STAGES:
+        return STAGES[run["verdict"]]
+    before = [row for row in attestations if row["created_at"] <= run["created_at"]]
+    return 2 if before and before[-1]["action"] == "retire" else 1
+
+
+def split(plan, verdict, rows, done, *, retired=False, complete=False):
+    """What this rehearsal lets proceed, and what stays behind the retirement gate."""
+    if not plan or verdict not in STAGES:
+        return None
+    stage = STAGES[verdict]
+
+    def name(phase):
+        return f"{STEP_TITLES[phase]} ({rows:,})" if phase == "P2" else STEP_TITLES[phase]
+
+    already = plan.get("historic_prefix") or []
+    waiting = stage == 1 and not complete
+    return {
+        "now_title": f"{'Applied' if done else 'Can proceed now'} · Stage {stage}",
+        "now": [name(phase) for phase in plan["ops"] if phase not in already],
+        "wait_title": "Must wait · Stage 2" if waiting else "",
+        "wait": [name(phase) for phase in STAGE_2_STEPS] if waiting else [],
+        "wait_reason": ("Old checkout retirement is recorded. Stage 2 needs its own rehearsal and approval."
+                        if retired else "Waiting for: old checkout retirement"),
+    }
+
+
+def step_sql(plan, transform):
+    if not plan or transform not in TRANSFORM_SQL:
+        return []
+    return [{"phase": phase, "title": STEP_TITLES[phase], "sql": rendered_sql(phase, transform)}
+            for phase in plan["ops"]]
 
 
 def clock(value):
@@ -188,29 +233,36 @@ def applied(execution, target):
     return " · ".join(part for part in parts if part)
 
 
+def where(execution, target):
+    """The location line for anything that touched the target."""
+    if execution.get("state") == "done":
+        return applied(execution, target)
+    _, done, delta = steps(execution)
+    parts = [target, clock(execution.get("finished_at")), f"{len(done)} of {len(delta)} steps confirmed"]
+    return " · ".join(part for part in parts if part)
+
+
 def execution_failure(execution, target):
     progress, done, delta = steps(execution)
     issue = progress.get("issue") or {}
     phase = progress.get("current_phase") or progress.get("uncertain_operation")
     number, title = position(phase, delta), STEP_TITLES.get(phase, "before the first step")
-    where = " · ".join(part for part in (target, clock(execution.get("finished_at")),
-                                         f"{len(done)} of {len(delta)} steps confirmed") if part)
     if execution["state"] == "blocked":
         return view("failed", "Locked for safety",
                     f"Step {number} may or may not have committed. No further changes can run until the target "
-                    "is checked and reset.", location=where, reset_help="target_drift")
+                    "is checked and reset.", location=where(execution, target), reset_help="target_drift")
     if execution["state"] == "verification_failed":
         found = progress.get("verification") or {}
         return view("failed", "Applied, check failed",
                     f"The steps ran, but the final check found {found.get('nulls', 0):,} empty, "
                     f"{found.get('drift', 0):,} outdated and {found.get('duplicates', 0):,} duplicate values on "
-                    f"{target}. It is locked until reset.", location=where, reset_help="verification")
+                    f"{target}. It is locked until reset.", location=where(execution, target), reset_help="verification")
     what = issue.get("what", "")
     if issue.get("code") in STATE_NAMES:
         what = STATE_NAMES[issue["code"]]
     return view("failed", f"Stopped on {target}",
                 f"Step {number} ({title}) failed: {sentence(what)} {len(done)} of {len(delta)} steps are "
-                "confirmed applied.", "Rehearse again", "/runs/new", where)
+                "confirmed applied.", "Rehearse again", "/runs/new", where(execution, target))
 
 
 def status_view(run=None, approval=None, execution=None, target=None, retirement=None, *,

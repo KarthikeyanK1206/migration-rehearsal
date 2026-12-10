@@ -1,8 +1,9 @@
-<p>Required writer inputs: <code>{{ writer_inputs | default([]) | safe_json }}</code>. Coverage is limited to declared conditions and registered inputs.</p>
-{% if evidence %}
 <details class="evidence">
-  <summary>Probe receipts ({{ evidence|length }})</summary>
-  <table>
+  <summary>All probe receipts ({{ evidence|length }})</summary>
+  <p>Required writer inputs: <code>{{ writer_inputs | default([]) | safe_json }}</code>. Coverage is limited to declared conditions and registered inputs.</p>
+  {% if freshness %}<p>{{ freshness.new }} new · {{ freshness.reused }} reused ·
+    {{ freshness['re-probed'] }} re-probed · {{ freshness.invalidated }} invalidated.</p>{% endif %}
+  {% if evidence %}<table>
     <caption class="sr">Evidence, origin and validity</caption>
     <thead><tr><th scope="col">Probe</th><th scope="col">Outcome</th><th scope="col">Origin</th><th scope="col">Validity</th></tr></thead>
     <tbody>{% for item in evidence %}
@@ -14,5 +15,5 @@
       {% if item.reason %}<span class="detail">{{ item.reason }}</span>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
+  {% else %}<p>No probes yet.</p>{% endif %}
 </details>
-{% else %}<p>No probes yet.</p>{% endif %}

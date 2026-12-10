@@ -147,7 +147,14 @@ def test_browser_persists_approval_across_process_creation(test_store):
         run_url = response.headers["location"]
         assert controller.perform_next()
         run = client.get(run_url)
-        assert "23514 check violation" in run.text and "Deterministic reference" in run.text
+        assert "check violation" in run.text and "Deterministic reference" in run.text
+        order = [run.text.index(words) for words in (
+            "Ready for review", "What the rehearsal found", "Blocks Stage 2", "Cleanup later",
+            "New checkout (v2) wrote the field correctly", "What can proceed and what must wait",
+            "Must wait · Stage 2", "Coverage by step and writer", "SQL for each step", "All probe receipts",
+            "Model notes (untrusted)", "Activity log", "Tested scope:")]
+        assert order == sorted(order)
+        assert "Fill existing orders (50,000)" in run.text and "Blocks Stage 1" not in run.text
         assert "Ready for review" in run.text and "nothing changed on target_test" in run.text
         approval = re.search(r'href="(/approvals/apr_[0-9a-f]+)">Review Stage 1 for approval', run.text)[1]
         page = client.get(approval)
@@ -190,6 +197,7 @@ def test_browser_persists_approval_across_process_creation(test_store):
         assert "50,000 rows" in duplicate.text
         finished = client.get(run_url)
         assert "Stage 1 applied" in finished.text and "Record old checkout retirement" in finished.text
+        assert "Changes made to target_test" in finished.text and "Applied · Stage 1" in finished.text
         assert_no_raw_codes(finished)
         assert_no_raw_codes(client.get(approval))
 

@@ -2,46 +2,64 @@
 {% from "partials/matrix.html" import grid %}
 {% block content %}
 <p class="crumb"><a href="/">Overview</a></p>
-<header class="page">
-  <div><h1>Rehearsal</h1>
-  <p class="muted"><code>{{ run.id }}</code> · orders on <code>{{ run.target_id }}</code> · revision {{ run.revision }}</p></div>
-  <span class="mode">{{ 'Deterministic reference' if run.mode == 'local' else 'Adaptive planner' }}</span>
-</header>
+<h1>{{ title }}</h1>
+<p class="muted">{{ 'Deterministic reference' if run.mode == 'local' else 'Adaptive planner' }}</p>
 {% include "partials/status.html" %}
 {% include "partials/problem.html" %}
-{% if run.verdict %}
-<section>
-  {% if final and final.enforcement_reason and lookup.get(final.enforcement_reason) %}
-  {% set reason = lookup[final.enforcement_reason] %}
-  <p><a href="#{{ reason.id }}">{{ reason.phase }} · v1 insert · {{ reason.code }} {{ sqlstates.get(reason.code,'') }}</a>.
-    {{ reason.consequence }}</p>{% endif %}
-  {% if run.result.failure %}
-    {% with error = run.result.failure %}{% include "partials/problem.html" %}{% endwith %}{% endif %}
-  {% if run.result.deferral %}
-  <ul>{% for failure in run.result.deferral[:8] %}<li>
-    {% if failure.evidence_id %}<a href="#{{ failure.evidence_id }}">{{ failure.message or 'Evidence' }}</a>
-    {% else %}{{ failure.message or '' }}{% endif %}
-  </li>{% endfor %}</ul>{% endif %}
+
+{% if run.verdict != 'unsupported' %}
+<section aria-labelledby="found"><h2 id="found">What the rehearsal found</h2>
+{% if report %}
+  <p class="location">Rehearsed on copies</p>
+  {% if ready and not report.blocks %}
+  <p>Nothing blocks Stage {{ stage }} in the tested scope. {{ coverage.scope }}</p>{% endif %}
+  <ul class="findings">
+  {% for item in report.blocks + report.cleanup %}
+    <li class="{{ item.group }}">
+      <p><strong><span aria-hidden="true">{{ '✕' if item.group == 'blocks' else '!' }}</span>
+        {{ 'Blocks Stage %d'|format(item.stage) if item.group == 'blocks' else 'Cleanup later' }}</strong></p>
+      <p>{{ item.sentence }}</p>
+      <p class="detail">{{ item.steps|join(', ') }} · {{ item.who }}{% if item.error %} · {{ item.error }}{% endif %}
+        {% if item.conditions > 1 %} · seen in {{ item.conditions }} conditions{% endif %}
+        · <a href="#{{ item.id }}">Show evidence ›</a></p>
+    </li>
+  {% endfor %}
+  {% for line in report.passed %}
+    <li class="passed"><p><strong><span aria-hidden="true">✓</span> Passed</strong></p><p>{{ line }}</p></li>
+  {% endfor %}
+  </ul>
+{% elif active %}<p>Findings appear here as each step is tested.</p>
+{% else %}<p>No findings were recorded.</p>{% endif %}
+{% if unlinked and not active %}
+  <h3>Other checks that failed</h3>
+  <ul>{% for failure in unlinked %}<li>{{ failure.message }}</li>{% endfor %}</ul>
+{% endif %}
 </section>
 {% endif %}
+
+{% if split %}
+<section aria-labelledby="proceed"><h2 id="proceed">What can proceed and what must wait</h2>
+<div class="split">
+  <div><h3>{{ split.now_title }}</h3>
+    {% if split.now %}<ol>{% for step in split.now %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% else %}<p>No steps are left.</p>{% endif %}</div>
+  {% if split.wait %}
+  <div><h3>{{ split.wait_title }}</h3>
+    <ol>{% for step in split.wait %}<li>{{ step }}</li>{% endfor %}</ol>
+    <p>{{ split.wait_reason }}</p></div>
+  {% endif %}
+</div></section>
+{% endif %}
+
 {% set execution = run.execution %}{% include "partials/execution.html" %}
-{% if run.approvals %}
-<section aria-labelledby="approval-history">
-<h2 id="approval-history">Approval history</h2>
-<table><caption class="sr">Approval requests for this run</caption>
-<thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col">Bound inputs that changed</th></tr></thead>
-<tbody>{% for a in run.approvals %}
-<tr><td><a href="/approvals/{{ a.id }}">{{ a.id[:16] }}</a></td><td>{{ a.state|state_label }}</td>
-<td>{% for name, v in a.receipt.changed|default({})|items %}
-  {{ v.name }} {{ v.old }} → {{ v.new }}{% if not loop.last %}<br>{% endif %}
-  {% else %}—{% endfor %}</td></tr>{% endfor %}</tbody></table>
-</section>
-{% endif %}
+
+<div class="disclosures">
 {% if final %}
-<section aria-labelledby="writer-grid">
-<h2 id="writer-grid">Compatibility evidence</h2>
+<details><summary>Coverage by step and writer</summary>
+<p class="location">Rehearsed on copies</p>
 {{ grid(final_matrix, final.version) }}
 {% if first_matrix %}<details><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
+{% include "partials/diff.html" %}
 {% set history = final.get('history', {}) %}
 {% if history.get('stats') %}
 <details><summary>Committed writer history</summary>
@@ -57,22 +75,20 @@
   {% endfor %}</tbody>
 </table></details>
 {% endif %}
-</section>
-<section aria-labelledby="plan-diff"><h2 id="plan-diff">Plan changes</h2>{% include "partials/diff.html" %}</section>
+</details>
 {% endif %}
-<section aria-labelledby="evidence-title"><h2 id="evidence-title">Evidence and memory</h2>
-{% if run.result.freshness %}
-<p>{{ run.result.freshness.new }} new · {{ run.result.freshness.reused }} reused ·
-  {{ run.result.freshness['re-probed'] }} re-probed · {{ run.result.freshness.invalidated }} invalidated.</p>
+{% if sql_steps %}
+<details><summary>SQL for each step</summary>
+{% for step in sql_steps %}<h3>{{ step.title }} <code>{{ step.phase }}</code></h3>
+{% for statement in step.sql %}<pre>{{ statement }}</pre>{% endfor %}{% endfor %}
+</details>
 {% endif %}
 {% include "partials/evidence.html" %}
 {% set untrusted_spec = run.declaration.notes %}
 {% set untrusted_result = run.result %}
 {% include "partials/untrusted.html" %}
-</section>
 {% if run.events %}
-<section aria-labelledby="timeline">
-<h2 id="timeline">Timeline</h2>
+<details><summary>Activity log</summary>
 <ol class="timeline">
 {% for event in run.events %}
   <li><time>{{ event.created_at.strftime('%H:%M:%S UTC') }}</time>
@@ -84,11 +100,27 @@
     </span>{% endif %}
   </li>
 {% endfor %}</ol>
-</section>{% endif %}
+</details>
+{% endif %}
+{% if run.approvals %}
+<details><summary>Approval history</summary>
+<table><caption class="sr">Approval requests for this run</caption>
+<thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col">Bound inputs that changed</th></tr></thead>
+<tbody>{% for a in run.approvals %}
+<tr><td><a href="/approvals/{{ a.id }}">{{ a.id[:16] }}</a></td><td>{{ a.state|state_label }}</td>
+<td>{% for name, v in a.receipt.changed|default({})|items %}
+  {{ v.name }} {{ v.old }} → {{ v.new }}{% if not loop.last %}<br>{% endif %}
+  {% else %}—{% endfor %}</td></tr>{% endfor %}</tbody></table>
+</details>
+{% endif %}
+<details><summary>Run details</summary>
+<p><code>{{ run.id }}</code> · orders on <code>{{ run.target_id }}</code> · revision {{ run.revision }}
+  {% if run.verdict %}· verdict <code>{{ run.verdict }}</code>{% endif %}</p>
+{% if run.result.failure %}
+{% with error = run.result.failure %}{% include "partials/problem.html" %}{% endwith %}{% endif %}
+</details>
 {% if run.state not in active_states %}
-<section aria-labelledby="edit-title">
-<h2 id="edit-title">Revise writer declarations</h2>
-<details {% if edited is not none %}open{% endif %}><summary>Edit declaration</summary>
+<details id="edit-title" {% if edited is not none %}open{% endif %}><summary>Edit declaration</summary>
 <form method="post" action="/runs/{{ run.id }}/declarations">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="variant">Prepared variant</label>
@@ -101,7 +133,7 @@
     {% if error %}aria-describedby="form-errors"{% endif %}>{{ edited if edited is not none else run.specification }}</textarea>
   <button type="submit">Rehearse revised declaration</button>
 </form></details>
-</section>
 {% endif %}
-<p class="muted">{{ declared_limit }}</p>
+</div>
+<p class="muted">Tested scope: {{ coverage.scope }} {{ coverage.untested }}</p>
 {% endblock %}

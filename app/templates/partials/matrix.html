@@ -8,11 +8,12 @@
   <tbody>{% for row in rows %}
   <tr {% if row.historic %}class="historical"{% endif %}>
     <th scope="row"><code>{{ row.phase }}</code> {{ row.title }}
-      {% if row.historic %}<span class="detail">Applied while v1 was active</span>{% endif %}</th>
+      {% if row.historic %}<span class="detail">Applied while v1 was active</span>{% endif %}
+      {% if row.outside %}<span class="detail">Tested, not in this plan</span>{% endif %}</th>
     {% for cell in row.cells %}
     <td class="{{ cell.outcome }}">
       {% if cell.outcome == 'structural' %}{{ cell.label }}
-      {% elif cell.outcome == 'untested' %}○ Untested
+      {% elif cell.outcome == 'untested' %}○ Not tested
       {% elif cell.outcome == 'pass' %}✓ Pass
         {% if cell.item and cell.item.code in ('legacy_drift','legacy_null') %}
         <span class="detail">{{ cell.item.consequence }}</span>{% endif %}
