@@ -23,7 +23,7 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import status_view
+from .presentation import signing_sheet, status_view
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -83,6 +83,7 @@ def create_app(settings, *, controller=None, worker=True):
     controller = controller or Controller(store)
     templates = Jinja2Templates(directory=ROOT / "app/templates")
     templates.env.filters.update(state_label=label, safe_json=canonical,
+                                 number=lambda value: f"{value:,}",
                                  verdict_words=lambda verdict: VERDICT_WORDS.get(verdict, "—"))
     templates.env.globals.update(sqlstates=STATE_NAMES, declared_limit=TARGET_LIMIT, active_states=(*ACTIVE, "executing"))
 
@@ -243,7 +244,7 @@ def create_app(settings, *, controller=None, worker=True):
                       run=run, view=run_view(run), error=problem.envelope() if problem else None,
                       edited=edited, variant=preset_content("dual_update"), **decorate(run["result"], run["declaration"]))
 
-    def approval_page(request, approval_id, problem=None):
+    def approval_page(request, approval_id, problem=None, rejecting=False):
         view = controller.approvals.view(approval_id)
         eligibility = view.pop("eligibility")
         approval = view["approval"]
@@ -265,6 +266,7 @@ def create_app(settings, *, controller=None, worker=True):
                       approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
                       decision_error=issue.envelope() if issue else None, recheck=recheck,
                       view=status_view(run, details, successor=view["successor"], **known),
+                      sheet=signing_sheet(intent, settings.fixture_rows), rejecting=rejecting,
                       **decorate(intent["snapshot"], intent["spec"]))
 
     def attestation_page(request, problem=None):
@@ -368,7 +370,7 @@ def create_app(settings, *, controller=None, worker=True):
             # Auth failures must not refresh or expire a pending approval.
             if exc.status == 403:
                 return error_view(request, exc)
-            return await run_in_threadpool(approval_page, request, approval_id, exc)
+            return await run_in_threadpool(approval_page, request, approval_id, exc, action == "reject")
         controller.pending.set()
         return RedirectResponse(f"/approvals/{approval_id}", status_code=303)
 

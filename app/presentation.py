@@ -1,6 +1,8 @@
 """Words for backend states. Read-only: nothing here decides what may run."""
 
+from .catalog import DATA_PHASES, PHASES
 from .consequences import STATE_NAMES, consequence
+from .spec import CONDITIONS
 from .store import ACTIVE
 
 GLYPHS = {"progress": "⋯", "pending": "→", "blocked": "‖", "failed": "✕", "expired": "↺", "completed": "✓"}
@@ -25,6 +27,120 @@ CHANGE_WORDS = {
     "fixture": "the test data changed", "evidence": "the test results changed", "plan": "the plan changed",
     "settings": "the execution limits changed", "semantics": "the rehearsal tooling changed",
 }
+
+
+STAGE_2_STEPS = ("P2c", "P3", "P4", "P5")
+CHECK_NAMES = {
+    "not_null": "missing value", "derived_equals": "value differs from the transform",
+    "unique": "duplicate value", "row_count_preserved": "row count changed",
+}
+PASSED = {
+    "v1": "Old checkout (v1) writes were accepted at every tested step.",
+    "v2": "New checkout (v2) wrote the field correctly at every step.",
+}
+
+
+def in_scope(evidence, conditions, cited=None):
+    """The receipts a verdict rests on: valid, and declared, sampled or cited as the reason."""
+    scope = {*(conditions or ["baseline"]), "sample"}
+    return [item for item in evidence if item.get("validity") == "valid"
+            and (item["condition"] in scope or item["id"] == cited)]
+
+
+def findings(evidence, conditions=None, cited=None):
+    """Group receipts from every phase into what blocks, what needs cleanup and what passed.
+
+    Blocks keep one item per step. Cleanup merges steps, so one repair reads as one finding.
+    """
+    valid = in_scope(evidence, conditions, cited)
+    order = {phase: index for index, phase in enumerate(("P0", *PHASES))}
+    grouped = {}
+    for item in sorted(valid, key=lambda row: order.get(row["phase"], 0)):
+        blocks = item["outcome"] in ("rejected", "invariant_failed") or item["id"] == cited
+        if not blocks and not (item["outcome"] == "pass" and item["code"] in ("legacy_null", "legacy_drift")):
+            continue
+        group = "blocks" if blocks else "cleanup"
+        key = (group, item["phase"] if blocks else None, item["writer"], item["operation"], item["code"])
+        found = grouped.setdefault(key, {
+            "group": group, "writer": item["writer"], "stage": 2 if item["phase"] in STAGE_2_STEPS else 1,
+            "sentence": consequence(item["code"] or "unknown", item["writer"], item["operation"]),
+            "steps": [], "conditions": set(), "id": item["id"],
+            "who": f"{WRITER_WORDS[item['writer']]} {item['operation']}",
+            "error": STATE_NAMES.get(item["code"]) or CHECK_NAMES.get(item["code"]),
+        })
+        if item["id"] == cited:
+            found["id"] = cited
+        if STEP_TITLES[item["phase"]] not in found["steps"]:
+            found["steps"].append(STEP_TITLES[item["phase"]])
+        found["conditions"].add(item["condition"])
+    items = [{**found, "conditions": len(found["conditions"])} for found in grouped.values()]
+    passed = [PASSED[writer] for writer in ("v1", "v2")
+              if (own := [row for row in valid if row["writer"] == writer])
+              and all(row["outcome"] == "pass" and not row["code"] and row["id"] != cited for row in own)]
+    return {"blocks": [x for x in items if x["group"] == "blocks"],
+            "cleanup": [x for x in items if x["group"] == "cleanup"], "passed": passed}
+
+
+def step_sentence(phase, rows, batch):
+    pace = f", {batch:,} at a time" if phase in DATA_PHASES and batch else ""
+    return {
+        "P1": "Add normalized_reference as an optional field",
+        "P2": f"Fill {rows:,} existing orders{pace}",
+        "P2b": f"Refill any orders still empty{pace}",
+        "P2c": f"Repair empty and outdated values{pace}",
+        "P3": "Add a check that rejects an empty normalized_reference on new writes",
+        "P4": "Check that existing orders pass it",
+        "P5": "Make normalized_reference required",
+    }[phase]
+
+
+def duration(milliseconds):
+    seconds, rest = divmod(milliseconds, 1000)
+    return f"{seconds} s" if seconds and not rest else f"{milliseconds:,} ms"
+
+
+def signing_sheet(intent, rows):
+    """The plain-language parts of an approval, derived from the bound intent."""
+    stage = STAGES.get(intent["verdict"], 1)
+    limits = intent["binding"]["settings"]
+    evidence = intent["snapshot"].get("evidence", [])
+    spec = intent["spec"]
+    conditions = spec.get("conditions") or ["baseline"]
+    found = findings(evidence, conditions,
+                     (intent["snapshot"].get("plans") or [{}])[-1].get("enforcement_reason"))
+    if stage == 1:
+        risks = [item["sentence"] for item in (*found["cleanup"], *found["blocks"])]
+    else:
+        # Stage 2 repairs the earlier debt itself, so only the reliance on retirement remains.
+        risks = [item["sentence"] for item in found["blocks"]]
+        risks.append("This relies on the record that old checkout has stopped. If it is still running, "
+                     "its new orders will be rejected.")
+    inputs = len(spec.get("writer_inputs") or [])
+    tested = [f"{', '.join(c.replace('_', ' ') for c in conditions)} inputs"]
+    if inputs:
+        tested.append(f"{inputs} declared writer {'input' if inputs == 1 else 'inputs'}")
+    probed = {item["condition"] for item in evidence if item.get("validity") == "valid"}
+    outside = [c for c in CONDITIONS if c not in conditions]
+    explored = [c.replace("_", " ") for c in outside if c in probed]
+    skipped = [c.replace("_", " ") for c in outside if c not in probed]
+    gaps = [f"Also explored, but not part of the verdict: {', '.join(explored)}." if explored else "",
+            f"Input conditions not tested: {', '.join(skipped)}." if skipped else ""]
+    statements = sum(len(step["sql"]) for step in intent["ops"] if step["phase"] in intent["delta"])
+    return {
+        "stage": stage,
+        "steps": [step_sentence(phase, rows, limits["batch_size"]) for phase in intent["delta"]],
+        "ops": [step for step in intent["ops"] if step["phase"] in intent["delta"]],
+        "applied": [STEP_TITLES[step["phase"]] for step in intent["ops"] if step["phase"] not in intent["delta"]],
+        "statements": statements,
+        "limits": (f"Each lock wait stops after {duration(limits['lock_timeout_ms'])} and each statement "
+                   f"after {duration(limits['statement_timeout_ms'])}."),
+        "not_done": ("It does not make the field required. That is Stage 2, after old checkout is retired."
+                     if stage == 1 else "It completes the change. Nothing is left for a later step."),
+        "risks": list(dict.fromkeys(risks)),
+        "scope": (f"Rehearsed on copies with v1 and v2 as declared, {', '.join(tested)}, {rows:,} synthetic rows. "
+                  "Writers not declared here were not tested."),
+        "untested": " ".join(filter(None, gaps)),
+    }
 
 
 def clock(value):
@@ -146,9 +262,10 @@ def status_view(run=None, approval=None, execution=None, target=None, retirement
             return view("progress", "Approved, starting",
                         f"Approved by {receipt.get('reviewer', 'a reviewer')}. Starting on {name}.")
         if decision == "pending":
+            suffix = " (makes the field required)" if number == 2 else ""
             return view("pending", "Waiting for your approval",
                         f"Opened {moment(approval.get('created_at'))}. Expires if the description, the target or "
-                        "the retirement record changes.", f"Approve and run Stage {number} on {name}",
+                        "the retirement record changes.", f"Approve and run Stage {number} on {name}{suffix}",
                         "#sign-off", rehearsed, in_form=True)
         if broken:
             return execution_failure(execution, name)

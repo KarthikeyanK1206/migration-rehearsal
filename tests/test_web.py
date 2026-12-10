@@ -7,7 +7,7 @@ import pytest
 from app.config import ROOT
 from app.controller import Controller, HALTS, TRANSITIONS
 from app.errors import Problem
-from app.presentation import GLYPHS, GUARD, status_view
+from app.presentation import GLYPHS, GUARD, findings, signing_sheet, status_view
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
@@ -153,8 +153,24 @@ def test_browser_persists_approval_across_process_creation(test_store):
         page = client.get(approval)
         for shown in (run, page, client.get("/"), client.get("/attestations/new")):
             assert_no_raw_codes(shown)
-        assert page.status_code == 200 and "What will run" in page.text
-        assert "Approve and apply 3 ops to target_test" in page.text
+        assert page.status_code == 200 and "What you are approving" in page.text
+        assert "Approve and run Stage 1 on target_test" in page.text
+        order = [page.text.index(heading) for heading in (
+            "What you are approving", "What this does not do", "Risk you accept", "Tested scope",
+            "Exact SQL (5 statements)", "Coverage by step and writer", "Approval fingerprint (7 inputs)",
+            "Model notes (untrusted)", ">Sign off<", "Reject this request…")]
+        assert order == sorted(order)
+        assert "Fill 50,000 existing orders, 2,500 at a time" in page.text
+        forms = re.findall(r"<form.*?</form>", page.text, flags=re.S)
+        assert [re.search(r'action="([^"#]+)', form)[1] for form in forms] == [
+            f"{approval}/approve", f"{approval}/reject"]
+        assert all('name="csrf"' in form and 'name="approver_token"' in form for form in forms)
+        assert 'name="reason"' not in forms[0] and re.search(r'name="reason"[^>]*required', forms[1])
+        unreasoned = client.post(approval + "/reject", headers={"Origin": settings.origin}, data={
+            "csrf": token(page), "reviewer": "Local reviewer", "reason": "",
+            "approver_token": settings.approver_token.get_secret_value()})
+        assert unreasoned.status_code == 422
+        assert re.search(r'<details id="reject" open>.*?id="form-errors".*?rejection reason', unreasoned.text, re.S)
         preserved_csrf = token(page)
         cookie = client.cookies.get("mr_review")
 
@@ -256,6 +272,63 @@ def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch
         assert denied.status_code == 503 and "recheck_unavailable" in denied.text
         assert controller.approvals.view(approval.rsplit("/", 1)[1])["approval"]["state"] == "pending"
 
+
+
+def test_rejection_posts_from_its_own_form(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        response = start(client)
+        assert controller.perform_next()
+        run = controller.store.run_snapshot(response.headers["location"].rsplit("/", 1)[-1])
+        approval = "/approvals/" + run["approvals"][0]["id"]
+        rejected = client.post(approval + "/reject", headers={"Origin": settings.origin}, data={
+            "csrf": token(client.get(approval)), "reviewer": "Local reviewer", "reason": "Wait for the rollout",
+            "approver_token": settings.approver_token.get_secret_value()})
+        assert rejected.status_code == 200
+        assert "Rejected by Local reviewer" in rejected.text and "Wait for the rollout" in rejected.text
+        assert "Sign off" not in rejected.text
+        assert_no_raw_codes(rejected)
+
+
+def receipt(phase, writer, operation, outcome="pass", code=None, condition="baseline", validity="valid"):
+    return {"id": f"ev_{phase}_{writer}_{operation}_{condition}", "phase": phase, "writer": writer,
+            "operation": operation, "outcome": outcome, "code": code, "condition": condition,
+            "validity": validity}
+
+
+def test_findings_use_the_declared_scope_and_merge_cleanup_steps():
+    evidence = [
+        receipt("P1", "v1", "insert", code="legacy_null"), receipt("P2", "v1", "insert", code="legacy_null"),
+        receipt("P2", "v1", "insert", code="legacy_null", condition="sample"),
+        receipt("P2", "v2", "insert"), receipt("P2", "v2", "update"),
+        receipt("P2", "v2", "insert", "invariant_failed", "not_null", condition="null_source"),
+        receipt("P4", "v2", "insert", "rejected", "23514", validity="invalidated"),
+        receipt("P3", "v1", "insert", "rejected", "23514"),
+        receipt("P3", "v1", "insert", "rejected", "23514", condition="sample"),
+    ]
+    found = findings(evidence, ["baseline"])
+    cleanup, = found["cleanup"]
+    assert cleanup["steps"] == ["Add the field as optional", "Fill existing orders"]
+    blocked, = found["blocks"]
+    assert (blocked["stage"], blocked["who"], blocked["error"]) == (2, "old checkout insert", "check violation")
+    assert blocked["conditions"] == 2 and blocked["steps"] == ["Add the required check"]
+    assert found["passed"] == ["New checkout (v2) wrote the field correctly at every step."]
+    explored = findings(evidence, ["baseline", "null_source"])
+    assert [item["writer"] for item in explored["blocks"]] == ["v2", "v1"] and not explored["passed"]
+    sheet = signing_sheet({
+        "verdict": "interim_only", "delta": [], "ops": [], "spec": {"conditions": ["baseline"]},
+        "binding": {"settings": {"batch_size": 2500, "lock_timeout_ms": 400, "statement_timeout_ms": 10000}},
+        "snapshot": {"evidence": evidence},
+    }, 50000)
+    assert "Also explored, but not part of the verdict: null source." in sheet["untested"]
+    assert "Input conditions not tested: whitespace, ascii collision, long." in sheet["untested"]
+
+
+def test_stage_2_button_names_what_becomes_required():
+    shown = status_view(target=TARGET, run=a_run("awaiting_approval", "finalize_ready"),
+                        approval={**an_approval("pending"), "intent": {"verdict": "finalize_ready"}})
+    assert shown["action_label"] == "Approve and run Stage 2 on target_app (makes the field required)"
 
 
 def test_browser_declared_inputs_are_mandatory(test_store):

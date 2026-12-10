@@ -8,5 +8,5 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#ev_"]');
   if (!link) return;
   const receipt = document.getElementById(link.hash.slice(1));
-  if (receipt) receipt.closest('details').open = true;
+  for (let box = receipt?.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
 });

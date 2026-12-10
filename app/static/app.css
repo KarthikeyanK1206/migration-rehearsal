@@ -90,6 +90,14 @@ button.primary, .button.primary { background: var(--accent); color: #fff; border
 button:hover, .button:hover { outline: 1px solid var(--accent); }
 button:disabled { color: var(--muted); background: var(--wash); border-color: var(--line); cursor: not-allowed; }
 form > button { margin-top: var(--s3); }
+.sheet section { margin: var(--s4) 0; }
+.sheet section > h2 { padding-top: var(--s2); }
+.sheet .status-band { margin-block: var(--s3); }
+.sheet ol, .sheet ul.risks { margin: var(--s2) 0; padding-left: 1.4rem; }
+.disclosures { display: flex; flex-wrap: wrap; column-gap: var(--s4); border-top: 1px solid var(--line); }
+.disclosures > details { margin: 0; }
+.disclosures > details[open] { flex-basis: 100%; min-width: 0; }
+.fields .help { margin-bottom: 0; }
 details { margin-block: var(--s2); }
 summary { cursor: pointer; min-height: 44px; padding: .6rem 0; font-weight: 600; }
 .untrusted { border: 1px dashed var(--heavy-rule); background: #f1f3f3; padding: 0 var(--s3) var(--s1); }
