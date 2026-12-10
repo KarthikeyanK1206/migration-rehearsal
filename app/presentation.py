@@ -472,3 +472,116 @@ def waiting_for_old_checkout(retirement, location=None):
                     guard=GUARD)
     return view("blocked", "Waiting for old checkout", "Stage 2 needs a record that old checkout has stopped.",
                 "Record old checkout retirement", "/attestations/new", location, guard=GUARD)
+
+
+# The Change page is derived: one migration family on one target, so no table of its own.
+INTERIM_STEPS = {"P1", "P2", "P2b"}
+TRANSFORM_WORDS = {
+    "lower_trim": "lowercased and trimmed",
+    "nfkc_lower_trim": "Unicode-normalized, lowercased and trimmed",
+    "null_if_blank": "lowercased and trimmed, empty when blank",
+    "nfkc_null_if_blank": "Unicode-normalized, lowercased and trimmed, empty when blank",
+    "reject_non_ascii": "lowercased and trimmed, with non-ASCII values rejected",
+}
+
+
+def retired(retirement):
+    return bool(retirement and retirement["action"] == "retire")
+
+
+def latest_by_stage(runs, attestations):
+    """The most recently active rehearsal for each stage. Unsupported requests never rehearsed."""
+    latest = {}
+    for run in sorted(runs, key=lambda row: row["updated_at"]):
+        if run["verdict"] != "unsupported":
+            latest[stage_of(run, attestations)] = run
+    return latest
+
+
+def standing(run, runs, attestations, target):
+    """Where one rehearsal sits among the others."""
+    stage = stage_of(run, attestations)
+    latest = latest_by_stage(runs, attestations)
+    current = latest.get(stage)
+    earlier = (current and current["id"] != run["id"] and run["verdict"] != "unsupported"
+               and run["state"] not in (*ACTIVE, "executing"))
+    retirement = attestations[-1] if attestations else None
+    second = latest.get(2)
+    started = bool({"P2c", "P5"} & set(target["prefix"])) or bool(
+        retired(retirement) and second and second["updated_at"] >= retirement["created_at"])
+    return {"stage": stage, "newer": current if earlier else None, "stage2_started": started}
+
+
+def focus_run(runs, attestations, target):
+    """The rehearsal that explains where the change stands now, if one does."""
+    newest = sorted(runs, key=lambda row: row["updated_at"], reverse=True)
+    active = next((run for run in newest if run["state"] in (*ACTIVE, "executing")), None)
+    if active:
+        return active
+    if target["state"] == "blocked":
+        return next((run for run in newest if run["state"] in EXECUTION_FAILURES), None)
+    prefix = set(target["prefix"])
+    done = [run for run in newest if run["state"] == "done"]
+    if "P5" in prefix:
+        return next((run for run in done if stage_of(run, attestations) == 2), None)
+    if INTERIM_STEPS <= prefix:
+        retirement = attestations[-1] if attestations else None
+        second = latest_by_stage(runs, attestations).get(2)
+        if second and retired(retirement) and second["updated_at"] >= retirement["created_at"]:
+            return second
+        first = next((run for run in done if stage_of(run, attestations) == 1), None)
+        if first:
+            return first
+    # A "done" rehearsal with nothing on the target means the target was reset since.
+    return next((run for run in newest if run["state"] != "done"), None)
+
+
+def row(name, tone, state, links=()):
+    return {"name": name, "tone": tone, "glyph": GLYPHS[tone], "state": state,
+            "links": [{"label": label, "href": href} for label, href in links]}
+
+
+def stage_rows(latest, target, retirement, labels, applied_at):
+    """Stage 1, the retirement gate, Stage 2: the journey on the Change page."""
+    prefix = set(target["prefix"])
+    rows = []
+    for stage, steps_needed, final in ((1, INTERIM_STEPS, "P2b"), (2, set(PHASES), "P5")):
+        run = latest.get(stage)
+        links = []
+        if run:
+            links.append(("View rehearsal ›", f"/runs/{run['id']}"))
+            if run.get("approval_id"):
+                links.append(("View approval ›", f"/approvals/{run['approval_id']}"))
+        if final in prefix and steps_needed <= prefix:
+            when = applied_at.get(stage)
+            tone, state = "completed", f"Applied {when}" if when else "Applied"
+        elif stage == 2 and INTERIM_STEPS <= prefix and not retired(retirement):
+            tone, state = "blocked", "Waiting for old checkout"
+        elif run and run["state"] != "done" and (stage == 1 or retired(retirement)):
+            tone, state = labels[stage]
+        else:
+            tone, state = "pending", "Not started yet"
+        rows.append(row(STAGE_NAMES[stage], tone, state, links))
+    if retired(retirement):
+        gate = row("Gate · Old checkout retired", "completed",
+                   f"Recorded since {moment(retirement['writer_since'])}")
+    elif retirement:
+        gate = row("Gate · Old checkout retired", "blocked", "Retirement revoked",
+                   [("Record retirement ›", "/attestations/new")])
+    elif INTERIM_STEPS <= prefix:
+        gate = row("Gate · Old checkout retired", "blocked", "Waiting",
+                   [("Record retirement ›", "/attestations/new")])
+    else:
+        gate = row("Gate · Old checkout retired", "pending", "Not needed yet")
+    return [rows[0], gate, rows[1]]
+
+
+def target_progress(prefix):
+    done = set(prefix)
+    if "P5" in done:
+        return "Stage 2 applied, field required"
+    if done - INTERIM_STEPS:
+        return "Stage 2 partly applied, field optional"
+    if INTERIM_STEPS <= done:
+        return "Stage 1 applied, field optional"
+    return "Stage 1 partly applied, field optional" if done else "No changes applied"

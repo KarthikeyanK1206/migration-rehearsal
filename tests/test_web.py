@@ -7,7 +7,8 @@ import pytest
 from app.config import ROOT
 from app.controller import Controller, HALTS, TRANSITIONS
 from app.errors import Problem
-from app.presentation import GLYPHS, GUARD, findings, signing_sheet, status_view
+from app.presentation import (GLYPHS, GUARD, findings, focus_run, signing_sheet, stage_rows, standing,
+                              status_view, target_progress)
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
@@ -280,6 +281,78 @@ def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch
         assert denied.status_code == 503 and "recheck_unavailable" in denied.text
         assert controller.approvals.view(approval.rsplit("/", 1)[1])["approval"]["state"] == "pending"
 
+
+
+def history_row(identifier, state, verdict, minute):
+    when = NOW.replace(minute=minute)
+    return {"id": identifier, "state": state, "verdict": verdict, "created_at": when, "updated_at": when}
+
+
+def test_change_page_picks_the_rehearsal_that_explains_the_state():
+    first = history_row("run_old", "completed", "defer", 1)
+    second = history_row("run_new", "done", "interim_only", 2)
+    runs = [first, second]
+    stage_1 = {**TARGET, "prefix": ["P1", "P2", "P2b"]}
+    assert focus_run(runs, [], stage_1) == second
+    assert standing(first, runs, [], stage_1)["newer"] == second
+    assert not standing(second, runs, [], stage_1)["newer"]
+    # After a reset the history stays, but nothing is applied.
+    assert focus_run([second], [], {**TARGET, "prefix": []}) is None
+    final = history_row("run_final", "awaiting_approval", "finalize_ready", 50)
+    records = [{**RETIRED, "created_at": NOW.replace(minute=40)}]
+    assert focus_run([*runs, final], records, stage_1) == final
+    assert standing(second, [*runs, final], records, stage_1)["stage2_started"]
+    gate = stage_rows({1: second}, stage_1, None, {1: ("completed", "Stage 1 applied")}, {1: "03:37 UTC"})
+    assert [item["state"] for item in gate] == ["Applied 03:37 UTC", "Waiting", "Waiting for old checkout"]
+    assert gate[1]["links"][0]["href"] == "/attestations/new"
+    assert target_progress(stage_1["prefix"]) == "Stage 1 applied, field optional"
+
+
+def test_change_page_walks_from_not_started_to_ready_for_stage_2(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    secret = settings.approver_token.get_secret_value()
+    headers = {"Origin": settings.origin}
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        empty = client.get("/")
+        assert "Not started" in empty.text and "Describe the change" in empty.text
+        assert "Earlier rehearsals" not in empty.text and ">New rehearsal<" not in empty.text
+        assert "No retirement recorded" in client.get("/attestations/new").text
+
+        response = start(client)
+        assert controller.perform_next()
+        run = controller.store.run_snapshot(response.headers["location"].rsplit("/", 1)[-1])
+        approval = "/approvals/" + run["approvals"][0]["id"]
+        ready = client.get("/")
+        assert "Ready for review" in ready.text and f'href="{approval}"' in ready.text
+
+        assert client.post(approval + "/approve", headers=headers, data={
+            "csrf": token(client.get(approval)), "reviewer": "Reviewer", "approver_token": secret}).status_code == 200
+        assert controller.executor.perform_next()
+        applied = client.get("/")
+        assert "Stage 1 applied" in applied.text and "Record old checkout retirement" in applied.text
+        assert GUARD in applied.text and "Stage 1 applied, field optional" in applied.text
+
+        recorded = client.post("/attestations/new", headers=headers, follow_redirects=False, data={
+            "csrf": token(client.get("/attestations/new")), "reviewer": "Reviewer", "approver_token": secret,
+            "writer": "v1", "confirm": "yes", "since": datetime.now(timezone.utc).isoformat()})
+        assert recorded.status_code == 303 and recorded.headers["location"] == "/"
+        gate = client.get("/")
+        assert "Ready for Stage 2" in gate.text and f"/runs/new?from={run['id']}" in gate.text
+        assert_no_raw_codes(gate)
+        assert_no_raw_codes(client.get("/attestations/new"))
+
+        # A newer Stage 1 rehearsal turns the first page into a record.
+        later = start(client).headers["location"]
+        assert controller.perform_next()
+        later_row = controller.store.run_snapshot(later.rsplit("/", 1)[-1])
+        assert later_row["verdict"] == "finalize_ready"
+        assert "Review Stage 2 for approval" in client.get("/").text
+        again = start(client).headers["location"]
+        assert controller.perform_next()
+        earlier = client.get(later)
+        assert "Earlier rehearsal" in earlier.text and f'href="{again}"' in earlier.text
+        assert "Earlier rehearsals (1)" in client.get("/").text
 
 
 def test_rejection_posts_from_its_own_form(test_store):

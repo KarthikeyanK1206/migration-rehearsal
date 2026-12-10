@@ -1,55 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<p class="crumb"><a href="/">Overview</a></p>
-<h1>Writer retirement</h1>
-<p><code>orders</code> on <code>{{ target.id }}</code> · generation {{ target.generation }}</p>
+{% set active = records and records[-1].action == 'retire' %}
+<p class="crumb"><a href="/">Change</a> / Old writer retirement</p>
+<h1>{{ 'Old checkout (v1) is recorded as stopped' if active else 'Record that old checkout (v1) has stopped' }}</h1>
+<p class="muted">Writer for <code>orders</code> on {{ target.id }}</p>
 {% include "partials/problem.html" %}
 <section aria-labelledby="consequences-title">
-<h2 id="consequences-title">Effect of retiring v1</h2>
+<h2 id="consequences-title">What recording this does</h2>
 <ul>
-  <li>P3 through P5 become eligible for rehearsal. P2c must repair earlier NULLs and stale references.</li>
-  <li>Pending approvals expire because the writer schedule changes.
-  {% if pending %}{{ pending|length }} shown below.{% endif %}</li>
-  <li>A separate human approval authorizes the verified execution.</li>
+  <li>Stage 2 can be rehearsed. It first repairs earlier empty and outdated values.</li>
+  <li>Pending approvals expire.{% if pending %} {{ pending|length }} listed below.{% endif %}</li>
+  <li>A separate approval still runs Stage 2.</li>
 </ul>
-{% if pending %}<ul>{% for item in pending %}<li><a href="/approvals/{{ item.id }}">{{ item.id[:16] }}</a></li>{% endfor %}</ul>{% endif %}
+{% if pending %}<ul>{% for item in pending %}<li><a href="/approvals/{{ item.id }}">Approval request opened {{ item.opened }}</a></li>{% endfor %}</ul>{% endif %}
 </section>
+{% if not active %}
 <section aria-labelledby="attest-title">
-<h2 id="attest-title">Record an attestation</h2>
-{% if records and records[-1].action == 'retire' %}
-<p>v1 retirement is active. Revoke it below if v1 resumes.</p>
-{% else %}
+<h2 id="attest-title">Record retirement</h2>
 <form method="post" action="/attestations/new">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="writer">Writer</label>
-  <select id="writer" name="writer" required><option value="">Choose a writer</option><option value="v1">v1</option></select>
-  <label for="since">Retired since (date, time and UTC offset)</label>
+  <select id="writer" name="writer" required><option value="">Choose a writer</option><option value="v1">v1 · old checkout</option></select>
+  <label for="since">Stopped since (date, time and UTC offset)</label>
   <input id="since" name="since" type="text" placeholder="2026-12-06T15:30:00-08:00" maxlength="40" required>
   <label class="affirm"><input type="checkbox" name="confirm" value="yes" required>
-    Writer v1 no longer sends inserts or updates.</label>
-  <div class="fields"><div><label for="reviewer">Reviewer name</label>
+    Old checkout (v1) no longer creates or updates orders.</label>
+  <div class="fields"><div><label for="reviewer">Your name</label>
   <input id="reviewer" name="reviewer" maxlength="80" required autocomplete="name"></div>
   <div><label for="token">Approver token</label>
   <input id="token" name="approver_token" type="password" maxlength="512" autocomplete="off" required></div></div>
   <button type="submit" class="primary">Record retirement</button>
 </form>
-{% endif %}
 </section>
-<section aria-labelledby="retirement-history"><h2 id="retirement-history">Attestation history</h2>
+{% endif %}
+<section aria-labelledby="retirement-history"><h2 id="retirement-history">Retirement history</h2>
 {% if records %}
 <table><caption class="sr">Append-only retirement records</caption>
-<thead><tr><th scope="col">Record</th><th scope="col">Action</th><th scope="col">Reviewer</th><th scope="col">Since</th></tr></thead>
-<tbody>{% for item in records %}<tr><th scope="row">{{ item.id[:16] }}</th><td>{{ item.action }}</td>
+<thead><tr><th scope="col">Record</th><th scope="col">Reviewer</th><th scope="col">Stopped since</th></tr></thead>
+<tbody>{% for item in records %}<tr>
+  <th scope="row">{{ 'Retired' if item.action == 'retire' else 'Revoked' }}</th>
   <td>{{ item.reviewer }}</td><td>{{ item.writer_since }}</td></tr>{% endfor %}</tbody></table>
-{% if records[-1].action == 'retire' %}
+<details><summary>Record IDs</summary><ul>{% for item in records %}
+<li><code>{{ item.id[:16] }}</code> · {{ item.action }}</li>{% endfor %}</ul></details>
+{% if active %}
+<p>Revoke this if old checkout starts again.</p>
 <form method="post" action="/attestations/{{ records[-1].id }}/revoke">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div class="fields"><div><label for="revoker">Reviewer name</label>
+  <div class="fields"><div><label for="revoker">Your name</label>
   <input id="revoker" name="reviewer" maxlength="80" required></div>
   <div><label for="revoke-token">Approver token</label>
   <input id="revoke-token" name="approver_token" type="password" maxlength="512" autocomplete="off" required></div></div>
-  <button type="submit">Revoke retirement</button>
+  <button type="submit">Revoke retirement (old checkout is running again)</button>
 </form>{% endif %}
-{% else %}<p>No attestations recorded.</p>{% endif %}
+{% else %}<p>No retirement recorded. Old checkout (v1) is treated as running.</p>{% endif %}
 </section>
 {% endblock %}

@@ -5,7 +5,7 @@
 {% set bind = intent.binding %}
 {% set open = approval.state == 'pending' %}
 <div class="sheet">
-<p class="crumb"><a href="/">Overview</a> / <a href="/runs/{{ run.id }}">Rehearsal</a></p>
+<p class="crumb"><a href="/">Change</a> / <a href="/runs/{{ run.id }}">Rehearsal</a></p>
 <h1>{{ 'Approve' if open else 'Approval of' }} Stage {{ sheet.stage }} on the target database</h1>
 {% with region_id = 'run-status' if not recheck else 'approval-status', still = approval.state != 'consumed', region_label = 'Approval status' %}
 {% include "partials/status.html" %}{% endwith %}

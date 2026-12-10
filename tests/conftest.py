@@ -33,6 +33,8 @@ def test_store(pg_store):
         control.execute("DELETE FROM runs WHERE target_id='target_test'")
         control.execute("DELETE FROM attestations WHERE target_id='target_test'")
         with pg_store.db.connect("mr_executor", "target_test") as target:
+            # Autovacuum after an earlier backfill is only cancelled once deadlock_timeout (1 s) passes.
+            target.execute("SET LOCAL lock_timeout = '5s'")
             target.execute("ALTER TABLE public.orders DROP COLUMN IF EXISTS normalized_reference")
             target.execute("DELETE FROM public.orders WHERE id < 1 OR id > %s", (pg_store.db.settings.fixture_rows,))
             schema = fingerprint(target)

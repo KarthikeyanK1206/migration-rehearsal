@@ -23,8 +23,9 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import (STAGE_NAMES, findings, signing_sheet, split, stage_of, status_view, step_sql,
-                           tested_scope, where)
+from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, findings, focus_run, latest_by_stage, moment,
+                           signing_sheet, split, stage_of, stage_rows, standing, status_view, step_sql, target_progress,
+                           tested_scope, waiting_for_old_checkout, where)
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -228,8 +229,22 @@ def create_app(settings, *, controller=None, worker=True):
         return {"target": target, "retirement": retirement, "execution": execution, "tested": tested,
                 "cap": settings.dollar_cap, "deadline": settings.deadline_seconds}
 
-    def run_view(run):
-        return status_view(run, **facts(run))
+    def history():
+        """Every rehearsal of this target, without its evidence, plus the retirement records."""
+        with store.connect() as conn:
+            runs = conn.execute("""
+                SELECT r.id,r.state,r.verdict,r.mode,r.created_at,r.updated_at,
+                  (SELECT a.id FROM approvals a WHERE a.run_id=r.id ORDER BY a.created_at DESC LIMIT 1) AS approval_id
+                FROM runs r WHERE r.target_id=%s ORDER BY r.updated_at DESC LIMIT 100
+                """, (controller.target_id,)).fetchall()
+            return runs, store.attestations(conn, controller.target_id)
+
+    def run_view(run, known=None):
+        known = known or facts(run)
+        runs, attestations = history()
+        row = next((item for item in runs if item["id"] == run["id"]), None)
+        place = standing(row, runs, attestations, known["target"]) if row else {}
+        return status_view(run, **known, **place), place.get("stage", 1)
 
     def new_page(request, source=None, problem=None, selected="demo"):
         prepared = [{"id": key, "label": value[0], "yaml": preset_content(key)} for key, value in PRESETS.items()]
@@ -241,8 +256,7 @@ def create_app(settings, *, controller=None, worker=True):
     def run_page(request, run_id, problem=None, edited=None):
         run = store.run_snapshot(run_id)
         known = facts(run)
-        with store.connect() as conn:
-            stage = stage_of(run, store.attestations(conn, controller.target_id))
+        view, stage = run_view(run, known)
         shown = decorate(run["result"], run["declaration"])
         verdict = None if run["state"] in ACTIVE else run.get("verdict")
         plans = run["result"].get("plans") or [{}]
@@ -253,7 +267,7 @@ def create_app(settings, *, controller=None, worker=True):
         unlinked = [item for item in run["result"].get("deferral", []) if not item.get("evidence_id")]
         title = "Rehearsal" if run.get("verdict") == "unsupported" else STAGE_NAMES[stage]
         return render(request, "run", problem.status if problem else 200, title=title,
-                      run=run, view=status_view(run, stage=stage, **known),
+                      run=run, view=view,
                       error=problem.envelope() if problem else None, edited=edited, stage=stage,
                       report=report, ready=verdict in ("interim_only", "finalize_ready"), unlinked=unlinked[:8],
                       active=run["state"] in ACTIVE,
@@ -283,7 +297,7 @@ def create_app(settings, *, controller=None, worker=True):
         details = {**approval, "decided_at": decided,
                    "consumed_at": (known["execution"] or {}).get("consumed_at")}
         # A stale request whose run is re-checking also shows the run's own live status.
-        recheck = run_view(run) if approval["state"] == "stale" and run["state"] in ACTIVE else None
+        recheck = run_view(run)[0] if approval["state"] == "stale" and run["state"] in ACTIVE else None
         execution_where = where(known["execution"], run["target_id"]) if known["execution"] else None
         return render(request, "approval", status, title="Approval", execution_where=execution_where, **view,
                       approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
@@ -297,28 +311,56 @@ def create_app(settings, *, controller=None, worker=True):
             records = store.attestations(conn, controller.target_id)
             target = store.target(conn, controller.target_id)
             pending = conn.execute("""
-                SELECT a.id FROM approvals a JOIN runs r ON r.id=a.run_id
+                SELECT a.id,a.created_at FROM approvals a JOIN runs r ON r.id=a.run_id
                 WHERE r.target_id=%s AND a.state='pending' ORDER BY a.created_at LIMIT 50
                 """, (controller.target_id,)).fetchall()
-        return render(request, "attestation_new", problem.status if problem else 200, title="Writer retirement",
+        pending = [{**item, "opened": moment(item["created_at"])} for item in pending]
+        return render(request, "attestation_new", problem.status if problem else 200, title="Old writer retirement",
                       records=records, target=target, pending=pending, error=problem.envelope() if problem else None)
 
     @app.get("/")
     def home(request: Request):
+        runs, attestations = history()
         with store.connect() as conn:
             target = store.target(conn, controller.target_id)
-            waiting = conn.execute("""
-                SELECT a.id,a.run_id,a.created_at,a.intent->>'verdict' AS verdict
-                FROM approvals a JOIN runs r ON r.id=a.run_id
-                WHERE a.state='pending' AND r.target_id=%s ORDER BY a.created_at LIMIT 30
-                """, (controller.target_id,)).fetchall()
-            recent = conn.execute("""
-                SELECT id,state,verdict,mode,updated_at FROM runs WHERE target_id=%s
-                ORDER BY updated_at DESC LIMIT 30
-                """, (controller.target_id,)).fetchall()
-            retirement = store.latest_attestation(conn, controller.target_id)
-        return render(request, "home", title="Overview", target=target, approvals=waiting,
-                      runs=recent, retirement=retirement)
+            focus = focus_run(runs, attestations, target)
+            run = declared = None
+            if focus:
+                run = {**store.run(conn, focus["id"]), "approvals": store.approvals(conn, focus["id"])}
+            if runs:
+                declared = store.run(conn, (focus or runs[0])["id"])["declaration"]
+        retirement = attestations[-1] if attestations else None
+        latest = latest_by_stage(runs, attestations)
+        applied_at, labels = {}, {}
+        for stage, item in latest.items():
+            with store.connect() as conn:
+                full = {**store.run(conn, item["id"]), "approvals": store.approvals(conn, item["id"])}
+            known = facts(full)
+            shown = status_view(full, **known, **standing(item, runs, attestations, target))
+            labels[stage] = (shown["tone"], shown["label"])
+            if known["execution"] and known["execution"]["state"] == "done":
+                applied_at[stage] = clock(known["execution"]["finished_at"])
+        if run:
+            view, _ = run_view(run)
+        elif "P5" in target["prefix"]:
+            view = status_view(target=target) | {
+                "tone": "completed", "glyph": "✓", "label": "Change complete",
+                "sentence": f"normalized_reference is now required on {target['id']}.",
+                "action_label": None, "action_href": None}
+        else:
+            view = status_view(target=target)
+        if retirement and retirement["action"] == "revoke" and target["prefix"] and "P5" not in target["prefix"] \
+                and (not run or run["state"] not in (*ACTIVE, "executing")) and target["state"] == "ready":
+            view = waiting_for_old_checkout(retirement)
+        shown = {item["id"] for item in latest.values()}
+        earlier = [{**item, "stage": stage_of(item, attestations), "started": moment(item["created_at"])}
+                   for item in runs if item["id"] not in shown]
+        transform = target["transform"] or (declared or {}).get("transform") or "lower_trim"
+        return render(request, "home", title="Change", target=target, view=view,
+                      run=run or {"id": "", "state": "", "progress": {}},
+                      derivation=TRANSFORM_WORDS.get(transform, transform),
+                      rows=stage_rows(latest, target, retirement, labels, applied_at),
+                      progress=target_progress(target["prefix"]), earlier=earlier)
 
     @app.get("/healthz")
     def health():
@@ -362,7 +404,7 @@ def create_app(settings, *, controller=None, worker=True):
     def status(request: Request, run_id: str):
         with store.connect() as conn:
             run = {**store.run(conn, run_id), "approvals": store.approvals(conn, run_id)}
-        return render(request, "partials/status", run=run, view=run_view(run))
+        return render(request, "partials/status", run=run, view=run_view(run)[0])
 
     @app.post("/runs/{run_id}/declarations")
     async def declarations(request: Request, run_id: str):
@@ -415,7 +457,7 @@ def create_app(settings, *, controller=None, worker=True):
             await run_in_threadpool(controller.attest, name, since)
         except Problem as exc:
             return await run_in_threadpool(attestation_page, request, exc)
-        return RedirectResponse("/attestations/new", status_code=303)
+        return RedirectResponse("/", status_code=303)
 
     @app.post("/attestations/{attestation_id}/revoke")
     async def revoke(request: Request, attestation_id: str):

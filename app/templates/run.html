@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/matrix.html" import grid %}
 {% block content %}
-<p class="crumb"><a href="/">Overview</a></p>
+<p class="crumb"><a href="/">Change</a></p>
 <h1>{{ title }}</h1>
 <p class="muted">{{ 'Deterministic reference' if run.mode == 'local' else 'Adaptive planner' }}</p>
 {% include "partials/status.html" %}
