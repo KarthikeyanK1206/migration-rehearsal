@@ -3,13 +3,15 @@ import re
 
 from fastapi.testclient import TestClient
 import psycopg
+from pydantic import SecretStr
 import pytest
 
 from app.config import ROOT
 from app.controller import Controller, HALTS, TRANSITIONS
 from app.errors import Problem
+from app.spec import parse_spec
 from app.presentation import (GLYPHS, GUARD, JOURNEY, describe_stage, findings, focus_run, journey, journey_step,
-                              signing_sheet, stage_rows, standing, status_view, target_progress)
+                              signing_sheet, stage_rows, standing, status_view, summary, target_progress)
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
@@ -419,6 +421,61 @@ def test_example_is_shown_and_explains_when_it_cannot_be_computed(test_store, mo
         monkeypatch.setattr("app.web.example", unavailable_example)
         fallback = client.get(url)
         assert "Values are lowercased and trimmed. Example unavailable: test data not loaded." in fallback.text
+
+
+def test_summary_says_what_each_writer_does():
+    assert summary(parse_spec(DEMO)) == [
+        "Make `orders.normalized_reference` required. It is derived from `reference`, lowercased and trimmed.",
+        "Old checkout (v1) creates orders with `reference` only and updates only the status.",
+        "New checkout (v2) writes both columns."]
+    dual = parse_spec((ROOT / "evals/scenarios/dual_update.yaml").read_text())
+    assert summary(dual)[1] == "Old checkout (v1) creates orders with `reference` only and updates `reference` only."
+
+
+def test_every_rehearse_again_action_loads_the_same_declaration():
+    cases = ("run-failed", "run-interrupted", "run-budget_exhausted", "run-deadline_exceeded", "run-cap_reached",
+             "execution-failed", "approval-consumed-failed", "defer", "unsupported", "approval-rejected")
+    for name in cases:
+        assert status_view(target=TARGET, **CASES[name])["action_href"] == "/runs/new?from=run_1", name
+    review = status_view(target=TARGET, **CASES["run-awaiting_approval"])
+    assert review["secondary_href"] == "/runs/new?from=run_1"
+
+
+def test_describe_prefills_only_a_rehearsal_of_this_target(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    mine = DEMO.replace("Checkout pods are rolling out", "My own wording: pods are rolling out")
+    fallback = "Couldn&#39;t load that rehearsal; showing the default scenario."
+    fallback_text = "Couldn't load that rehearsal; showing the default scenario."
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        run_id = start(client, mine).headers["location"].rsplit("/", 1)[1]
+        fresh = client.get("/runs/new")
+        assert "<h1>Describe the change</h1>" in fresh.text and "My own wording" not in fresh.text
+        assert "What you are about to rehearse" in fresh.text and 'href="/static/spec.txt"' in fresh.text
+        assert client.get("/static/spec.txt").text.startswith("# Migration declaration")
+        loaded = client.get(f"/runs/new?from={run_id}")
+        assert "My own wording" in loaded.text and "From your earlier rehearsal" in loaded.text
+        assert fallback_text not in loaded.text and fallback not in loaded.text
+        for unknown in ("run_" + "0" * 32, "nonsense", ""):
+            page = client.get("/runs/new", params={"from": unknown})
+            assert page.status_code == 200 and fallback_text in page.text and "My own wording" not in page.text
+        invalid = start(client, source="table: [")
+        assert re.search(r'<section id="declaration-summary"[^>]* hidden>', invalid.text)
+
+    foreign = Controller(test_store, "target_app")
+    with TestClient(create_app(settings, controller=foreign, worker=False), base_url=settings.origin) as client:
+        page = client.get(f"/runs/new?from={run_id}")
+        assert fallback_text in page.text and "My own wording" not in page.text
+
+
+def test_the_configured_planner_is_the_primary_choice(test_store):
+    controller = Controller(test_store, "target_test")
+    base = test_store.db.settings
+    for model, key, primary in (("some-model", SecretStr("unused"), "live"), ("", None, "local")):
+        settings = base.model_copy(update={"model": model, "api_key": key})
+        with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+            buttons = re.findall(r"<button([^>]*)>", client.get("/runs/new").text)
+            assert [re.search(r'value="(\w+)"', b)[1] for b in buttons if 'class="primary"' in b] == [primary]
 
 
 def test_rejection_posts_from_its_own_form(test_store):

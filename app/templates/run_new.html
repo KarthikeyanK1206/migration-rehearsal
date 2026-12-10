@@ -1,29 +1,43 @@
 {% extends "base.html" %}
+{% macro prose(lines) %}{% for line in lines %}{% for part in line.split('`') %}{% if loop.index0 % 2 %}<code>{{ part }}</code>{% else %}{{ part }}{% endif %}{% endfor %}{% if not loop.last %} {% endif %}{% endfor %}{% endmacro %}
 {% block content %}
 <p class="crumb"><a href="/">Change</a></p>
-<h1>New rehearsal</h1>
+<h1>Describe the change</h1>
 {% include "partials/journey.html" %}
-<p>Declare how both writers use <code>orders</code> before rehearsing the derived-column change.</p>
 {% include "partials/problem.html" %}
+{% if missing %}<p class="muted">Couldn't load that rehearsal; showing the default scenario.</p>{% endif %}
 <form method="post" action="/runs/new">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label for="preset">Prepared declaration</label>
-  <select id="preset" data-presets data-target="declaration">
+  <label for="preset">Start from a prepared scenario</label>
+  <select id="preset" data-presets data-target="declaration" data-summary="declaration-summary">
+    {% if selected == 'loaded' %}<option value="loaded" selected>From your earlier rehearsal</option>{% endif %}
     {% for item in prepared %}
     <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.label }}</option>
     {% endfor %}
   </select>
-  {% for item in prepared %}<template id="preset-{{ item.id }}">{{ item.yaml }}</template>{% endfor %}
-  <p>Optional <code>writer_inputs</code>: up to 20 source values (160 characters each, or null). These inputs are checked automatically before readiness.</p>
-  <label for="declaration">Migration and writer declaration (YAML)</label>
+  {% if selected == 'loaded' %}<template id="preset-loaded">{{ source }}</template>
+  <template id="summary-loaded">{{ prose(summary or []) }}</template>{% endif %}
+  {% for item in prepared %}<template id="preset-{{ item.id }}">{{ item.yaml }}</template>
+  <template id="summary-{{ item.id }}">{{ prose(item.summary) }}</template>{% endfor %}
+  <section id="declaration-summary" aria-labelledby="summary-title"{% if not summary %} hidden{% endif %}>
+    <h2 id="summary-title">What you are about to rehearse</h2>
+    <p data-summary-text>{{ prose(summary or []) }}</p>
+    <p class="muted" data-stale hidden>Summary reflects the last saved version</p>
+  </section>
+  <div class="label-row"><label for="declaration">Declaration (YAML)</label>
+    <a href="/static/spec.txt">format guide ›</a></div>
   <textarea id="declaration" name="specification" rows="15" spellcheck="false" maxlength="12000"
     {% if error %}aria-describedby="form-errors" aria-invalid="true"{% endif %}>{{ source }}</textarea>
+  <div class="choice">
+    <button {% if model_ready %}class="primary" {% endif %}name="mode" value="live" type="submit" aria-describedby="live-help">Rehearse with the AI planner</button>
+    <span class="muted" id="live-help">Proposes and tests a plan; uses your model budget</span>
+  </div>
+  <div class="choice">
+    <button {% if not model_ready %}class="primary" {% endif %}name="mode" value="local" type="submit" aria-describedby="local-help">Rehearse with the fixed reference plan</button>
+    <span class="muted" id="local-help">No API key needed; tests the built-in plan</span>
+  </div>
   {% if not model_ready %}
   <p class="muted">Live planning requires OPENAI_API_KEY and MR_MODEL in the local configuration.</p>
   {% endif %}
-  <div class="actions">
-    <button class="primary" name="mode" value="live" type="submit">Start rehearsal</button>
-    <button name="mode" value="local" type="submit">Run deterministic reference</button>
-  </div>
 </form>
 {% endblock %}

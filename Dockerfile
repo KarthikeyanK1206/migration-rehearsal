@@ -4,6 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.lock .
 RUN python -m pip install --disable-pip-version-check --no-cache-dir -r requirements.lock
 COPY app app
+COPY docs/spec.md app/static/spec.txt
 COPY evals evals
 COPY scripts scripts
 COPY tests tests

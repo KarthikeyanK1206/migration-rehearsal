@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 import hashlib
 import hmac
+import re
 import secrets
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,11 +24,11 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, example, findings, focus_run,
-                           journey, journey_step, latest_by_stage, moment, signing_sheet, split, stage_of,
-                           stage_rows, standing, status_view, step_sql, target_progress, tested_scope,
-                           waiting_for_old_checkout, where)
-from .spec import MAX_SPEC_BYTES
+from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, example, findings, focus_run, journey,
+                           journey_step, latest_by_stage, moment, signing_sheet, split, stage_of, stage_rows, standing,
+                           status_view, step_sql, summary, target_progress, tested_scope, waiting_for_old_checkout,
+                           where)
+from .spec import MAX_SPEC_BYTES, parse_spec
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
 
@@ -247,14 +248,35 @@ def create_app(settings, *, controller=None, worker=True):
         place = standing(row, runs, attestations, known["target"]) if row else {}
         return status_view(run, **known, **place), place.get("stage", 1)
 
-    def new_page(request, source=None, problem=None, selected="demo"):
-        prepared = [{"id": key, "label": value[0], "yaml": preset_content(key)} for key, value in PRESETS.items()]
+    def summarize(source):
+        """None when the declaration cannot be read or is outside the supported change."""
+        try:
+            spec = parse_spec(source)
+        except Problem:
+            return None
+        return None if spec.unsupported() else summary(spec)
+
+    def earlier_declaration(run_id):
+        """The declaration of a rehearsal on this target, or None."""
+        if not re.fullmatch(r"run_[0-9a-f]{32}", run_id):
+            return None
+        with store.connect() as conn:
+            try:
+                run = store.run(conn, run_id)
+            except Problem:
+                return None
+        return run["specification"] if run["target_id"] == controller.target_id else None
+
+    def new_page(request, source=None, problem=None, selected="demo", missing=False):
+        prepared = [{"id": key, "label": value[0], "yaml": preset_content(key),
+                     "summary": summarize(preset_content(key))} for key, value in PRESETS.items()]
+        source = preset_content(selected) if source is None else source[:MAX_SPEC_BYTES]
         with store.connect() as conn:
             stage = describe_stage(store.target(conn, controller.target_id),
                                    store.latest_attestation(conn, controller.target_id))
-        return render(request, "run_new", problem.status if problem else 200, title="New rehearsal",
+        return render(request, "run_new", problem.status if problem else 200, title="Describe the change",
                       journey=journey(stage, "Describe" if stage == 1 else "Rehearse"),
-                      source=preset_content(selected) if source is None else source[:MAX_SPEC_BYTES],
+                      source=source, summary=summarize(source), missing=missing,
                       selected=selected, prepared=prepared, error=problem.envelope() if problem else None,
                       model_ready=bool(settings.model and settings.api_key))
 
@@ -398,9 +420,14 @@ def create_app(settings, *, controller=None, worker=True):
         return JSONResponse(body, status_code=200 if ok else 503)
 
     @app.get("/runs/new")
-    def new(request: Request, preset: str = "demo"):
+    def new(request: Request, preset: str = "demo", earlier: str | None = Query(None, alias="from")):
         selected = preset if preset in PRESETS else "demo"
-        return new_page(request, selected=selected)
+        if earlier is None:
+            return new_page(request, selected=selected)
+        source = earlier_declaration(earlier)
+        if source is None:
+            return new_page(request, missing=True)
+        return new_page(request, source, selected="loaded")
 
     @app.post("/runs/new")
     async def start(request: Request):

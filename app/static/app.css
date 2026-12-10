@@ -115,6 +115,10 @@ form > button { margin-top: var(--s3); }
 .split > div + div { border-left: 1px solid var(--line); padding-left: var(--s4); }
 .split ol { margin: var(--s2) 0; padding-left: 1.4rem; }
 .example .value { font-family: var(--mono); white-space: pre-wrap; }
+.label-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); margin-top: var(--s3); }
+.label-row a { display: inline-flex; align-items: center; min-height: 44px; }
+.label-row label { margin: 0; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin-top: var(--s3); }
 .disclosures { display: flex; flex-wrap: wrap; column-gap: var(--s4); border-top: 1px solid var(--line); }
 .disclosures > details { margin: 0; }
 .disclosures > details[open] { flex-basis: 100%; min-width: 0; }

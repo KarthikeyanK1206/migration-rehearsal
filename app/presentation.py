@@ -300,7 +300,7 @@ def where(execution, target):
     return " · ".join(part for part in parts if part)
 
 
-def execution_failure(execution, target):
+def execution_failure(execution, target, again):
     progress, done, delta = steps(execution)
     issue = progress.get("issue") or {}
     phase = progress.get("current_phase") or progress.get("uncertain_operation")
@@ -320,7 +320,7 @@ def execution_failure(execution, target):
         what = STATE_NAMES[issue["code"]]
     return view("failed", f"Stopped on {target}",
                 f"Step {number} ({title}) failed: {sentence(what)} {len(done)} of {len(delta)} steps are "
-                "confirmed applied.", "Rehearse again", "/runs/new", where(execution, target))
+                "confirmed applied.", "Rehearse again", again, where(execution, target))
 
 
 def status_view(run=None, approval=None, execution=None, target=None, retirement=None, *,
@@ -378,7 +378,7 @@ def status_view(run=None, approval=None, execution=None, target=None, retirement
                         "the retirement record changes.", f"Approve and run Stage {number} on {name}{suffix}",
                         "#sign-off", rehearsed, in_form=True)
         if broken:
-            return execution_failure(execution, name)
+            return execution_failure(execution, name, again)
         if execution and execution["state"] == "running":
             return applying(execution, name)
         return view("completed", "Approved and used",
@@ -413,7 +413,7 @@ def status_view(run=None, approval=None, execution=None, target=None, retirement
                     "Go to the current rehearsal", f"/runs/{newer['id']}", applied(execution, name) or rehearsed)
     failure = result.get("failure") or {}
     if state in EXECUTION_FAILURES and broken and execution["state"] == state and not failure:
-        return execution_failure(execution, name)
+        return execution_failure(execution, name, again)
 
     if state == "done":
         checked = ((execution or {}).get("progress") or {}).get("verification")
@@ -541,6 +541,28 @@ TRANSFORM_WORDS = {
     "nfkc_null_if_blank": "Unicode-normalized, lowercased and trimmed, empty when blank",
     "reject_non_ascii": "lowercased and trimmed, with non-ASCII values rejected",
 }
+
+
+INSERT_WORDS = {
+    "derive": "creates orders with both columns", "reference_only": "creates orders with `reference` only",
+    "wrong_derived": "creates orders with a wrong normalized value",
+}
+UPDATE_WORDS = {
+    "derive": "updates both columns", "reference_only": "updates `reference` only",
+    "wrong_derived": "updates orders with a wrong normalized value", "touch_status": "updates only the status",
+}
+
+
+def summary(spec):
+    """A supported declaration in plain sentences. Backticks mark identifiers."""
+    def writer(who, behavior):
+        if behavior.insert == behavior.update == "derive":
+            return f"{who} writes both columns."
+        return f"{who} {INSERT_WORDS[behavior.insert]} and {UPDATE_WORDS[behavior.update]}."
+
+    return ["Make `orders.normalized_reference` required. It is derived from `reference`, "
+            f"{TRANSFORM_WORDS[spec.transform]}.",
+            writer("Old checkout (v1)", spec.writers.v1), writer("New checkout (v2)", spec.writers.v2)]
 
 
 def retired(retirement):
