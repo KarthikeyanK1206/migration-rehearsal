@@ -52,6 +52,22 @@
 </div></section>
 {% endif %}
 
+{% if run.verdict != 'unsupported' %}
+<section aria-labelledby="example-title"><h2 id="example-title">The change, by example</h2>
+{% macro quoted(value) %}{% if value is none %}empty{% else %}<span class="value">"{{ value }}"</span>{% endif %}{% endmacro %}
+{% if example %}
+<table class="example">
+  <caption class="sr">Example values before and after this change</caption>
+  <thead><tr><th scope="col">reference (today)</th><th scope="col">normalized_reference (after this change)</th>
+    <th scope="col">How it gets there</th></tr></thead>
+  <tbody>{% for row in example %}
+  <tr><td>{{ quoted(row.reference) }}</td><td>{% if row.words %}{{ row.words }}{% else %}{{ quoted(row.value) }}{% endif %}</td>
+    <td>{{ row.how }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p>Values are {{ derivation }}. Example unavailable: test data not loaded.</p>{% endif %}
+</section>
+{% endif %}
+
 {% set execution = run.execution %}{% include "partials/execution.html" %}
 
 <div class="disclosures">

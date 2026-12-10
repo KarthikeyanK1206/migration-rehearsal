@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import re
 
 from fastapi.testclient import TestClient
+import psycopg
 import pytest
 
 from app.config import ROOT
@@ -154,7 +155,7 @@ def test_browser_persists_approval_across_process_creation(test_store):
         order = [run.text.index(words) for words in (
             "Ready for review", "What the rehearsal found", "Blocks Stage 2", "Cleanup later",
             "New checkout (v2) wrote the field correctly", "What can proceed and what must wait",
-            "Must wait · Stage 2", "Coverage by step and writer", "SQL for each step", "All probe receipts",
+            "Must wait · Stage 2", "The change, by example", "Coverage by step and writer", "SQL for each step", "All probe receipts",
             "Model notes (untrusted)", "Activity log", "Tested scope:")]
         assert order == sorted(order)
         assert "Fill existing orders (50,000)" in run.text and "Blocks Stage 1" not in run.text
@@ -400,6 +401,24 @@ def test_change_page_walks_from_not_started_to_ready_for_stage_2(test_store):
         earlier = client.get(later)
         assert "Earlier rehearsal" in earlier.text and f'href="{again}"' in earlier.text
         assert "Earlier rehearsals (1)" in client.get("/").text
+
+
+def test_example_is_shown_and_explains_when_it_cannot_be_computed(test_store, monkeypatch):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        url = start(client, DEMO + '\nwriter_inputs: ["  DEMO-INPUT-20 "]\n').headers["location"]
+        page = client.get(url)
+        assert "The change, by example" in page.text
+        assert '<span class="value">"  DEMO-INPUT-20 "</span>' in page.text
+        assert '<span class="value">"demo-input-20"</span>' in page.text
+
+        def unavailable_example(*_):
+            raise psycopg.OperationalError("deliberately unavailable")
+
+        monkeypatch.setattr("app.web.example", unavailable_example)
+        fallback = client.get(url)
+        assert "Values are lowercased and trimmed. Example unavailable: test data not loaded." in fallback.text
 
 
 def test_rejection_posts_from_its_own_form(test_store):

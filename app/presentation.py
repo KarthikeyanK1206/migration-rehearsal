@@ -1,6 +1,8 @@
 """Words for backend states. Read-only: nothing here decides what may run."""
 
-from .catalog import DATA_PHASES, PHASES, TRANSFORM_SQL, rendered_sql
+from psycopg import sql
+
+from .catalog import DATA_PHASES, PHASES, TABLE, TRANSFORM_SQL, rendered_sql, transform
 from .consequences import STATE_NAMES, consequence
 from .spec import CONDITIONS
 from .store import ACTIVE
@@ -212,6 +214,36 @@ def step_sql(plan, transform):
         return []
     return [{"phase": phase, "title": STEP_TITLES[phase], "sql": rendered_sql(phase, transform)}
             for phase in plan["ops"]]
+
+
+def example(conn, declaration):
+    """Before and after, computed by PostgreSQL with the migration's own transform."""
+    name = declaration.get("transform", "lower_trim")
+    if name not in TRANSFORM_SQL:
+        return None
+    inputs = (declaration.get("writer_inputs") or [])[:3]
+    if inputs:
+        source = sql.SQL("(VALUES {}) AS source(reference)").format(
+            sql.SQL(",").join([sql.SQL("(%s::text)")] * len(inputs)))
+    else:
+        source = sql.SQL("(SELECT reference FROM {} ORDER BY id LIMIT 2) AS source").format(TABLE)
+    query = sql.SQL("SELECT reference, {} AS derived FROM {}").format(transform(name), source)
+    found = conn.execute(query, inputs or None).fetchall()
+    if not found:
+        return None
+
+    def row(how, source_row, value, words=None):
+        return {"how": how, "reference": source_row["reference"], "value": value, "words": words}
+
+    first = next((item for item in found if item["reference"] is not None), found[0])
+    v2 = (declaration.get("writers") or {}).get("v2", {}).get("insert", "derive")
+    written = {"derive": first["derived"], "wrong_derived": "incorrect-derived-value", "reference_only": None}
+    return [
+        *(row("Fill existing orders", item, item["derived"]) for item in found),
+        row("New checkout (v2) creates an order", first, written.get(v2)),
+        row("Old checkout (v1) creates an order during Stage 1", first, None, "(empty, repaired in Stage 2)"),
+        row("Old checkout (v1) creates an order once the field is required", first, None, "Rejected"),
+    ]
 
 
 def clock(value):

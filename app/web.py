@@ -23,10 +23,10 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, findings, focus_run, journey,
-                           journey_step, latest_by_stage, moment, signing_sheet, split, stage_of, stage_rows,
-                           standing, status_view, step_sql, target_progress, tested_scope, waiting_for_old_checkout,
-                           where)
+from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, example, findings, focus_run,
+                           journey, journey_step, latest_by_stage, moment, signing_sheet, split, stage_of,
+                           stage_rows, standing, status_view, step_sql, target_progress, tested_scope,
+                           waiting_for_old_checkout, where)
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -258,6 +258,14 @@ def create_app(settings, *, controller=None, worker=True):
                       selected=selected, prepared=prepared, error=problem.envelope() if problem else None,
                       model_ready=bool(settings.model and settings.api_key))
 
+    def change_example(declaration):
+        """One read-only query. None means the page explains that the example is unavailable."""
+        try:
+            with store.db.connect("mr_reader", controller.target_id) as conn:
+                return example(conn, declaration)
+        except psycopg.Error:
+            return None
+
     def run_page(request, run_id, problem=None, edited=None):
         run = store.run_snapshot(run_id)
         known = facts(run)
@@ -273,6 +281,8 @@ def create_app(settings, *, controller=None, worker=True):
         title = "Rehearsal" if run.get("verdict") == "unsupported" else STAGE_NAMES[stage]
         return render(request, "run", problem.status if problem else 200, title=title,
                       run=run, view=view, journey=journey(stage, journey_step(run, known["execution"])),
+                      example=None if run.get("verdict") == "unsupported" else change_example(run["declaration"]),
+                      derivation=TRANSFORM_WORDS.get(run["declaration"].get("transform"), "derived from reference"),
                       error=problem.envelope() if problem else None, edited=edited, stage=stage,
                       report=report, ready=verdict in ("interim_only", "finalize_ready"), unlinked=unlinked[:8],
                       active=run["state"] in ACTIVE,

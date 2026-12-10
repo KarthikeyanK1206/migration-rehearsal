@@ -15,7 +15,7 @@ from app.controller import TRANSITIONS
 from app.errors import Problem
 from app.guards import Budget, Ledger, load_price
 from app.identity import digest
-from app.presentation import findings, split
+from app.presentation import example, findings, split
 from app.spec import parse_spec
 from app.verifier import matrix
 from evals.cost import repair
@@ -229,3 +229,26 @@ def test_split_stops_waiting_once_retirement_or_stage_2_is_recorded():
     assert "retirement is recorded" in split(plan, "interim_only", 50000, True, retired=True)["wait_reason"]
     assert not split(plan, "interim_only", 50000, True, retired=True, complete=True)["wait"]
     assert split(plan, "defer", 50000, False) is None
+
+
+@pytest.mark.postgres
+def test_example_values_come_from_the_migration_transform(pg_store):
+    declared = {"transform": "lower_trim", "writer_inputs": ["  DEMO-INPUT-20 ", None],
+                "writers": {"v2": {"insert": "derive"}}}
+    with pg_store.db.connect("mr_reader", "target_test") as conn:
+        rows = example(conn, declared)
+        expected = conn.execute("SELECT lower(btrim(%s::text)) AS value", ("  DEMO-INPUT-20 ",)).fetchone()["value"]
+        assert (rows[0]["reference"], rows[0]["value"]) == ("  DEMO-INPUT-20 ", expected)
+        assert (rows[1]["reference"], rows[1]["value"]) == (None, None)
+        assert [row["how"] for row in rows[2:]] == [
+            "New checkout (v2) creates an order", "Old checkout (v1) creates an order during Stage 1",
+            "Old checkout (v1) creates an order once the field is required"]
+        assert rows[2]["value"] == expected
+        assert [row["words"] for row in rows[3:]] == ["(empty, repaired in Stage 2)", "Rejected"]
+        for behavior, written in (("reference_only", None), ("wrong_derived", "incorrect-derived-value")):
+            assert example(conn, {**declared, "writers": {"v2": {"insert": behavior}}})[2]["value"] == written
+
+        seeded = example(conn, {"transform": "lower_trim", "writer_inputs": []})
+        assert [(row["reference"], row["value"]) for row in seeded[:2]] == [
+            (" ORDER-1 ", "order-1"), (" ORDER-2 ", "order-2")]
+        assert len(seeded) == 5
