@@ -11,38 +11,20 @@
 {% include "partials/problem.html" %}
 {% if run.verdict %}
 <section>
-  <h2>Verdict · <code>{{ run.verdict }}</code></h2>
-  {% if run.verdict == 'interim_only' %}
-  <p>Expand and backfill now. Schedule enforcement after the v1 writer retires.</p>
-  {% elif run.verdict == 'finalize_ready' %}
-  <p>The measured writer schedule supports repair and NOT NULL enforcement.</p>
-  {% elif run.verdict == 'defer' %}
-  <p>PostgreSQL observed a condition that blocks the permitted plan.</p>
-  {% elif run.verdict == 'unsupported' %}
-  <ul>{% for reason in run.result.unsupported %}<li>{{ reason }}</li>{% endfor %}</ul>
-  {% endif %}
   {% if final and final.enforcement_reason and lookup.get(final.enforcement_reason) %}
   {% set reason = lookup[final.enforcement_reason] %}
   <p><a href="#{{ reason.id }}">{{ reason.phase }} · v1 insert · {{ reason.code }} {{ sqlstates.get(reason.code,'') }}</a>.
     {{ reason.consequence }}</p>{% endif %}
   {% if run.result.failure %}
-    {% with error = run.result.failure %}{% include "partials/problem.html" %}{% endwith %}
-  {% elif run.result.already_applied %}<p>The verified plan is already applied to this target.</p>{% endif %}
+    {% with error = run.result.failure %}{% include "partials/problem.html" %}{% endwith %}{% endif %}
   {% if run.result.deferral %}
   <ul>{% for failure in run.result.deferral[:8] %}<li>
-    {% if failure.evidence_id %}<a href="#{{ failure.evidence_id }}"><code>{{ failure.code }}</code></a>
-    {% else %}<code>{{ failure.code }}</code>{% endif %} {{ failure.message or '' }}
+    {% if failure.evidence_id %}<a href="#{{ failure.evidence_id }}">{{ failure.message or 'Evidence' }}</a>
+    {% else %}{{ failure.message or '' }}{% endif %}
   </li>{% endfor %}</ul>{% endif %}
-  {% if run.state == 'awaiting_approval' %}
-    {% for a in run.approvals if a.state == 'pending' and a.revision == run.revision %}
-    <p><a class="button primary" href="/approvals/{{ a.id }}">Review approval request</a></p>{% endfor %}
-  {% endif %}
 </section>
 {% endif %}
 {% set execution = run.execution %}{% include "partials/execution.html" %}
-{% if run.state == 'done' and run.verdict == 'interim_only' %}
-<p><a class="button" href="/attestations/new">Attest v1 retirement</a></p>
-{% endif %}
 {% if run.approvals %}
 <section aria-labelledby="approval-history">
 <h2 id="approval-history">Approval history</h2>

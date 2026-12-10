@@ -9,7 +9,7 @@
     <thead><tr><th scope="col">Request</th><th scope="col">Plan</th><th scope="col">Requested</th></tr></thead>
     <tbody>{% for item in approvals %}
     <tr><td><a href="/approvals/{{ item.id }}">{{ item.id[:16] }}</a></td>
-      <td><code>{{ item.verdict }}</code></td><td><time>{{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</time></td></tr>
+      <td>{{ item.verdict|verdict_words }}</td><td><time>{{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</time></td></tr>
     {% endfor %}</tbody>
   </table>
   {% else %}
@@ -19,7 +19,7 @@
 <section aria-labelledby="target-title">
   <h2 id="target-title">Disposable target</h2>
   <p><strong>orders on <code>{{ target.id }}</code></strong>
-    · {{ target.state|state_label }} · <code>{{ target.state }}</code> · generation {{ target.generation }}</p>
+    · {{ target.state|state_label }} · generation {{ target.generation }}</p>
   <p>{% if target.prefix %}{{ target.prefix|join(', ') }} applied.{% else %}P0 initial schema.{% endif %}
     {% if 'P5' in target.prefix %}NOT NULL enforced.
     {% elif retirement and retirement.action == 'retire' %}v1 retirement recorded. Finalize can be rehearsed.
@@ -33,7 +33,7 @@
     <thead><tr><th scope="col">Run</th><th scope="col">Mode</th><th scope="col">State</th><th scope="col">Verdict</th></tr></thead>
     <tbody>{% for run in runs %}<tr>
       <td><a href="/runs/{{ run.id }}">{{ run.id[:16] }}</a></td><td>{{ run.mode }}</td>
-      <td>{{ run.state|state_label }}</td><td><code>{{ run.verdict or '—' }}</code></td>
+      <td>{{ run.state|state_label }}</td><td>{{ run.verdict|verdict_words }}</td>
     </tr>{% endfor %}</tbody>
   </table>
   {% else %}<p>No rehearsals yet.</p>{% endif %}

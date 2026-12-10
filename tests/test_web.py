@@ -5,8 +5,9 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.config import ROOT
-from app.controller import Controller
+from app.controller import Controller, HALTS, TRANSITIONS
 from app.errors import Problem
+from app.presentation import GLYPHS, GUARD, status_view
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
@@ -15,6 +16,118 @@ DEMO = (ROOT / "evals/scenarios/demo.yaml").read_text()
 
 def token(page):
     return re.search(r'name="csrf" value="([0-9a-f]{64})"', page.text)[1]
+
+
+RAW_CODES = ("awaiting_approval", "interim_only", "finalize_ready", "assessment_failed", "verification_failed",
+             "cap_reached", "budget_exhausted", "deadline_exceeded")
+STATE_CODES = ("queued", "running", "revalidating", "executing", "completed", "done", "failed", "interrupted",
+               "pending", "approved", "consumed", "stale", "rejected", "blocked", "ready", "resetting", *RAW_CODES)
+
+
+def visible(page):
+    """The text a reader sees without opening any disclosure."""
+    closed = re.sub(r"<details\b.*?</details>", " ", page.text, flags=re.S)
+    while "<details" in closed:
+        closed = re.sub(r"<details\b(?:(?!<details).)*?</details>", " ", closed, flags=re.S)
+    return closed
+
+
+def assert_no_raw_codes(page):
+    shown = visible(page)
+    for code in STATE_CODES:
+        assert f"<code>{code}</code>" not in shown, code
+    text = re.sub(r"<[^>]+>", " ", shown)
+    for code in RAW_CODES:
+        assert code not in text, code
+
+
+NOW = datetime(2026, 12, 8, 3, 37, tzinfo=timezone.utc)
+TARGET = {"id": "target_app", "state": "ready"}
+RETIRED = {"action": "retire", "writer_since": NOW, "created_at": NOW}
+REVOKED = {**RETIRED, "action": "revoke"}
+DELTA = ["P1", "P2", "P2b"]
+CHECKED = {"rows": 50000, "nulls": 0, "drift": 0, "duplicates": 0}
+
+
+def a_run(state, verdict="interim_only", **extra):
+    return {"id": "run_1", "state": state, "verdict": verdict, "revision": 1, "result": {}, "progress": {},
+            "approvals": [{"id": "apr_1", "state": "pending", "revision": 1}], "updated_at": NOW, **extra}
+
+
+def an_execution(state, **progress):
+    return {"state": state, "delta": DELTA, "finished_at": NOW,
+            "progress": {"done": DELTA if state == "done" else [], "rows": 5000, "verification": CHECKED,
+                         "current_phase": None if state == "done" else "P1", **progress}}
+
+
+def an_approval(state, **receipt):
+    return {"state": state, "intent": {"verdict": "interim_only"}, "receipt": receipt, "created_at": NOW}
+
+
+RUN_STATES = sorted({value for value in TRANSITIONS.values()} | {state for state, _ in TRANSITIONS} | set(HALTS))
+CASES = {
+    **{f"run-{state}": {"run": a_run(state)} for state in RUN_STATES},
+    **{f"execution-{state}": {"run": a_run("executing" if state == "running" else state),
+                              "execution": an_execution(state)}
+       for state in ("running", "done", "failed", "verification_failed", "blocked")},
+    "review-stage-2": {"run": a_run("awaiting_approval", "finalize_ready"), "retirement": RETIRED},
+    "stage-2-unretired": {"run": a_run("awaiting_approval", "finalize_ready")},
+    "stage-2-revoked": {"run": a_run("awaiting_approval", "finalize_ready"), "retirement": REVOKED},
+    "done-stage-1-retired": {"run": a_run("done"), "execution": an_execution("done"), "retirement": RETIRED},
+    "done-stage-2": {"run": a_run("done", "finalize_ready"), "execution": an_execution("done")},
+    "defer": {"run": a_run("completed", "defer", result={"deferral": [{"message": "A row is missing."}]})},
+    "unsupported": {"run": a_run("completed", "unsupported", result={"unsupported": ["table allows orders"]})},
+    "already-applied": {"run": a_run("completed", result={"already_applied": True})},
+    "assessment-failed": {"run": a_run("completed", "assessment_failed")},
+    "earlier": {"run": a_run("awaiting_approval"), "newer": {"id": "run_2", "created_at": NOW}},
+    **{f"approval-{state}": {"run": a_run("awaiting_approval"), "approval": an_approval(state)}
+       for state in ("pending", "approved", "rejected")},
+    "approval-consumed": {"run": a_run("done"), "approval": an_approval("consumed"),
+                          "execution": an_execution("done")},
+    "approval-consumed-failed": {"run": a_run("queued"), "approval": an_approval("consumed"),
+                                 "execution": an_execution("failed")},
+    "stale-replaced": {"run": a_run("awaiting_approval"), "successor": {"id": "apr_2"},
+                       "approval": an_approval("stale", changed={"revision": {"old": 1, "new": 2}})},
+    "stale-rechecking": {"run": a_run("revalidating"),
+                         "approval": an_approval("stale", changed={"attestations": {}})},
+    "stale-settled": {"run": a_run("completed"), "approval": an_approval("stale", changed={"fixture": {}})},
+    "nothing-yet": {},
+    "target-resetting": {"target": {"id": "target_app", "state": "resetting"}},
+    "target-blocked": {"target": {"id": "target_app", "state": "blocked"}},
+}
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+def test_every_state_has_a_tone_label_sentence_and_action(case):
+    shown = status_view(**{"target": TARGET, **case})
+    assert shown["tone"] in GLYPHS and shown["glyph"] == GLYPHS[shown["tone"]]
+    assert shown["label"] and shown["sentence"].strip()
+    assert {"action_label", "action_href"} <= set(shown)
+    assert bool(shown["action_label"]) == bool(shown["action_href"])
+    words = f"{shown['label']} {shown['sentence']} {shown['action_label']} {shown['location']}"
+    assert not [code for code in RAW_CODES if code in words]
+    if shown["tone"] in {"failed", "blocked"} and "run" in case and not case.get("execution"):
+        assert any(words in f"{shown['sentence']} {shown['location']}" for words in ("target_app", "Stage 2"))
+    if shown["action_href"] == "/attestations/new":
+        assert shown["guard"] == GUARD
+
+
+def test_state_words_follow_the_approved_table():
+    def label(name):
+        return status_view(**{"target": TARGET, **CASES[name]})["label"]
+
+    assert label("run-running") == "Rehearsing on copies"
+    assert label("review-stage-2") == "Ready for review"
+    assert label("done-stage-1-retired") == "Ready for Stage 2"
+    assert label("stage-2-revoked") == "Retirement revoked"
+    assert label("execution-failed") == "Stopped on target_app"
+    assert label("run-failed") == "Rehearsal failed"
+    assert label("earlier") == "Earlier rehearsal"
+    stale = status_view(target=TARGET, **CASES["stale-replaced"])
+    assert "the declaration changed (revision 1 → 2)" in stale["sentence"]
+    done = status_view(target=TARGET, **CASES["execution-done"])
+    assert "50,000 rows, 0 empty, 0 outdated" in done["sentence"]
+    assert done["location"] == "Applied to target_app · 03:37 UTC · 3 of 3 steps confirmed"
 
 
 def start(client, source=DEMO, mode="local"):
@@ -35,8 +148,11 @@ def test_browser_persists_approval_across_process_creation(test_store):
         assert controller.perform_next()
         run = client.get(run_url)
         assert "23514 check violation" in run.text and "Deterministic reference" in run.text
-        approval = re.search(r'href="(/approvals/apr_[0-9a-f]+)">Review approval', run.text)[1]
+        assert "Ready for review" in run.text and "nothing changed on target_test" in run.text
+        approval = re.search(r'href="(/approvals/apr_[0-9a-f]+)">Review Stage 1 for approval', run.text)[1]
         page = client.get(approval)
+        for shown in (run, page, client.get("/"), client.get("/attestations/new")):
+            assert_no_raw_codes(shown)
         assert page.status_code == 200 and "What will run" in page.text
         assert "Approve and apply 3 ops to target_test" in page.text
         preserved_csrf = token(page)
@@ -54,8 +170,12 @@ def test_browser_persists_approval_across_process_creation(test_store):
         assert renewed.executor.perform_next()
         duplicate = client.post(approval + "/approve", data=fields, headers={"Origin": settings.origin})
         assert duplicate.status_code == 409
-        assert "Verified on target" in duplicate.text
-        assert "50000 rows" in duplicate.text
+        assert "Approved and used" in duplicate.text
+        assert "50,000 rows" in duplicate.text
+        finished = client.get(run_url)
+        assert "Stage 1 applied" in finished.text and "Record old checkout retirement" in finished.text
+        assert_no_raw_codes(finished)
+        assert_no_raw_codes(client.get(approval))
 
 
 def test_missing_model_invalid_or_unsupported_orders_preflight(test_store):
@@ -74,7 +194,8 @@ def test_missing_model_invalid_or_unsupported_orders_preflight(test_store):
         unsupported = start(client, source=DEMO.replace("add_derived_required_column", "rename_column"), mode="live")
         assert unsupported.status_code == 303
         page = client.get(unsupported.headers["location"])
-        assert "unsupported" in page.text
+        assert "Not supported" in page.text and "change allows add_derived_required_column" in page.text
+        assert "Not rehearsed · nothing changed on target_test" in page.text
 
 
 def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):

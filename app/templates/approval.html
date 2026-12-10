@@ -9,10 +9,10 @@
     <h1>{{ 'Interim' if intent.verdict == 'interim_only' else 'Finalize' }} plan {{ intent.version }} for orders</h1>
     <p class="muted"><code>{{ approval.id }}</code> · <code>{{ bind.target }}</code> · generation {{ bind.target_generation }}</p>
   </div>
-  <p class="state"><strong>{{ approval.state|state_label }}</strong> · <code>{{ approval.state }}</code></p>
 </header>
+{% with region_id = 'run-status' if not recheck else 'approval-status', still = approval.state != 'consumed', region_label = 'Approval status' %}
+{% include "partials/status.html" %}{% endwith %}
 <div class="decision">
-<p><strong>Controller verdict</strong> · <code>{{ intent.verdict }}</code></p>
 {% if intent.verdict == 'interim_only' %}
 <p>Expand and backfill. Enforcement waits for v1 retirement.
 {% if final and lookup.get(final.enforcement_reason) %}{% set reason = lookup[final.enforcement_reason] %}
@@ -26,24 +26,13 @@
 {% if decision_error %}
 {% with error = decision_error %}{% include "partials/problem.html" %}{% endwith %}
 {% endif %}
-{% if approval.state == 'stale' %}
-<div class="notice error"><p><strong>Approval expired</strong></p>
-<ul>{% for _, change in approval.receipt.changed|default({})|items %}
-<li>{{ change.name }} changed from <code>{{ change.old }}</code> to <code>{{ change.new }}</code>.</li>
-{% endfor %}</ul>
-{% if successor %}<p><a href="/approvals/{{ successor.id }}">Review replacement request</a></p>
-{% elif run.state in active_states %}{% include "partials/status.html" %}
-{% else %}<p><a href="/runs/{{ run.id }}">View revalidation status</a></p>{% endif %}</div>
-{% elif approval.state == 'rejected' %}
-<div class="notice"><p>Rejected by {{ approval.receipt.reviewer }}. {{ approval.receipt.reason }}</p>
-<p><a href="/runs/{{ run.id }}#edit-title">Rehearse a revised declaration</a></p></div>
-{% elif execution %}
-{% if run.state in active_states %}{% include "partials/status.html" %}{% endif %}
-{% include "partials/execution.html" %}
-{% if execution.state == 'done' and intent.verdict == 'interim_only' %}
-<p><a href="/attestations/new">Attest v1 retirement when all old writers have stopped</a></p>
+{% if recheck %}{% with view = recheck %}{% include "partials/status.html" %}{% endwith %}{% endif %}
+{% if approval.state == 'stale' and approval.receipt.changed %}
+<details><summary>What changed</summary><ul>{% for _, change in approval.receipt.changed|items %}
+<li>{{ change.name }}: <code>{{ change.old }}</code> → <code>{{ change.new }}</code></li>
+{% endfor %}</ul></details>
 {% endif %}
-{% endif %}
+{% if execution %}{% include "partials/execution.html" %}{% endif %}
 <section aria-labelledby="planned-ops"><h2 id="planned-ops">What will run</h2>
 <p>{{ intent.delta|length }} scheduled {{ 'operation' if intent.delta|length == 1 else 'operations' }} ·
   lock wait {{ bind.settings.lock_timeout_ms }} ms · statement timeout {{ bind.settings.statement_timeout_ms }} ms.</p>

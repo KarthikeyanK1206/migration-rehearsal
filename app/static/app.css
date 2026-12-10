@@ -28,13 +28,24 @@ pre { white-space: pre-wrap; line-height: 1.5; margin: .2rem 0 .55rem; }
 .page { display: flex; align-items: start; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
 .mode { font-size: var(--small); color: var(--muted); }
 .detail { display: block; font-size: var(--small); margin-top: var(--s1); }
-.state { margin: 0; }
-.status { border-top: 1px solid var(--heavy-rule); border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-.status[data-poll^="/"][data-state="running"] strong::before {
-  content: ''; display: inline-block; background: var(--accent); width: 7px; height: 7px;
-  border-radius: 50%; margin: 0 .5em .125em 0; animation: activity 1.4s ease-in-out infinite;
+.status-band {
+  border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: var(--s3) 0;
+  margin: var(--s4) 0; font-variant-numeric: tabular-nums;
 }
-@keyframes activity { 50% { opacity: .45; } }
+.status-band p { max-width: 68ch; }
+.status-band > p:first-child { margin-top: 0; }
+.state-label { margin: 0; font-weight: 650; }
+.state-label strong { font-weight: 650; }
+.state-label span { margin-right: .35em; }
+.state-label.progress { color: var(--ink); }
+.state-label.pending { color: var(--accent); }
+.state-label.blocked { color: var(--unknown); }
+.state-label.failed { color: var(--error); }
+.state-label.expired { color: var(--muted); }
+.state-label.completed { color: var(--pass); }
+.status-sentence { font-size: var(--medium); font-weight: 500; line-height: 1.4; color: var(--ink); }
+.location { font-size: var(--small); color: var(--muted); }
+.actions .text-action { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
 .decision, .notice { border-left: 3px solid var(--accent); margin: var(--s4) 0; padding: .55rem var(--s3); background: var(--wash); }
 .notice.error { border-color: var(--error); background: var(--error-wash); }

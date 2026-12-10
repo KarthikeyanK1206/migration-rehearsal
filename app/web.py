@@ -23,6 +23,7 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
+from .presentation import status_view
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -31,16 +32,20 @@ PRESETS = {
     "demo": ("Checkout rollout", "demo.yaml"),
     "dual_update": ("v1 updates references", "dual_update.yaml"),
 }
+# Short words for tables, the activity log and error titles. Page status comes from status_view().
 LABELS = {
-    "queued": "Queued", "running": "Rehearsing", "revalidating": "Revalidating",
-    "awaiting_approval": "Waiting for approval", "executing": "Applying approved changes",
-    "completed": "Assessment complete", "done": "Verified on target",
-    "rejected": "Rejected", "pending": "Waiting for review", "approved": "Approved",
-    "consumed": "Approval used", "stale": "Approval expired", "blocked": "Target fenced",
-    "failed": "Failed", "verification_failed": "Verification failed", "interrupted": "Interrupted",
-    "cap_reached": "Spend cap reached", "budget_exhausted": "Budget exhausted",
+    "queued": "Queued", "running": "Rehearsing on copies", "revalidating": "Re-checking",
+    "awaiting_approval": "Ready for review", "executing": "Applying to the target", "completed": "Finished",
+    "done": "Applied", "rejected": "Rejected", "pending": "Waiting for your approval",
+    "approved": "Approved, starting", "consumed": "Approved and used", "stale": "Expired",
+    "blocked": "Locked for safety", "failed": "Failed", "verification_failed": "Applied, check failed",
+    "interrupted": "Interrupted", "cap_reached": "Spending cap reached", "budget_exhausted": "Step limit reached",
     "deadline_exceeded": "Time limit reached", "ready": "Ready", "resetting": "Maintenance in progress",
     "csrf_failed": "Form verification failed", "approver_denied": "Review authorization failed",
+}
+VERDICT_WORDS = {
+    "interim_only": "Stage 1 can proceed", "finalize_ready": "Stage 2 can proceed", "defer": "Can't proceed yet",
+    "unsupported": "Not supported", "assessment_failed": "Rehearsal failed",
 }
 TARGET_LIMIT = "This rehearsal covers declared writer behaviors and synthetic inputs for orders."
 COOKIE = "mr_review"
@@ -77,7 +82,8 @@ def create_app(settings, *, controller=None, worker=True):
     store = controller.store if controller else Store(Database(settings))
     controller = controller or Controller(store)
     templates = Jinja2Templates(directory=ROOT / "app/templates")
-    templates.env.filters.update(state_label=label, safe_json=canonical)
+    templates.env.filters.update(state_label=label, safe_json=canonical,
+                                 verdict_words=lambda verdict: VERDICT_WORDS.get(verdict, "—"))
     templates.env.globals.update(sqlstates=STATE_NAMES, declared_limit=TARGET_LIMIT, active_states=(*ACTIVE, "executing"))
 
     @asynccontextmanager
@@ -199,6 +205,31 @@ def create_app(settings, *, controller=None, worker=True):
             raise Problem("invalid_form", "Enter a reviewer name up to 80 characters.", status=422)
         return store.redact(name)
 
+    def facts(run, approval_id=None):
+        """Read what the status words need. Nothing here changes state."""
+        with store.connect() as conn:
+            target = store.target(conn, controller.target_id)
+            retirement = store.latest_attestation(conn, controller.target_id)
+            execution = conn.execute("""
+                SELECT e.id,e.state,e.progress,e.receipts,e.intent->'delta' AS delta,c.consumed_at,
+                  (SELECT max(v.created_at) FROM events v WHERE v.run_id=a.run_id
+                     AND v.data->>'execution_id'=e.id AND v.event<>'approval_consumed') AS finished_at
+                FROM executions e JOIN approvals a ON a.id=e.approval_id
+                LEFT JOIN consumptions c ON c.execution_id=e.id
+                WHERE a.run_id=%s AND (%s::text IS NULL OR a.id=%s) ORDER BY e.created_at DESC LIMIT 1
+                """, (run["id"], approval_id, approval_id)).fetchone()
+            tested = conn.execute("""
+                SELECT result->>'phase' AS phase,result->>'writer' AS writer FROM evidence
+                WHERE source_run=%s AND created_at >= COALESCE((SELECT max(created_at) FROM events
+                  WHERE run_id=%s AND event='rehearsal_started'), '-infinity')
+                ORDER BY created_at DESC LIMIT 1
+                """, (run["id"], run["id"])).fetchone() if run["state"] == "running" else None
+        return {"target": target, "retirement": retirement, "execution": execution, "tested": tested,
+                "cap": settings.dollar_cap, "deadline": settings.deadline_seconds}
+
+    def run_view(run):
+        return status_view(run, **facts(run))
+
     def new_page(request, source=None, problem=None, selected="demo"):
         prepared = [{"id": key, "label": value[0], "yaml": preset_content(key)} for key, value in PRESETS.items()]
         return render(request, "run_new", problem.status if problem else 200, title="New rehearsal",
@@ -209,7 +240,7 @@ def create_app(settings, *, controller=None, worker=True):
     def run_page(request, run_id, problem=None, edited=None):
         run = store.run_snapshot(run_id)
         return render(request, "run", problem.status if problem else 200, title="Rehearsal",
-                      run=run, error=problem.envelope() if problem else None,
+                      run=run, view=run_view(run), error=problem.envelope() if problem else None,
                       edited=edited, variant=preset_content("dual_update"), **decorate(run["result"], run["declaration"]))
 
     def approval_page(request, approval_id, problem=None):
@@ -219,9 +250,21 @@ def create_app(settings, *, controller=None, worker=True):
         intent = approval["intent"]
         status = problem.status if problem else 200
         issue = problem or (eligibility.problem if approval["state"] == "pending" else None)
+        run = view["run"]
+        known = facts(run, approval_id)
+        with store.connect() as conn:
+            decided = conn.execute("""
+                SELECT max(created_at) AS at FROM events WHERE run_id=%s AND event='approval_rejected'
+                  AND data->>'approval_id'=%s
+                """, (run["id"], approval_id)).fetchone()["at"]
+        details = {**approval, "decided_at": decided,
+                   "consumed_at": (known["execution"] or {}).get("consumed_at")}
+        # A stale request whose run is re-checking also shows the run's own live status.
+        recheck = run_view(run) if approval["state"] == "stale" and run["state"] in ACTIVE else None
         return render(request, "approval", status, title="Approval", **view,
                       approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
-                      decision_error=issue.envelope() if issue else None,
+                      decision_error=issue.envelope() if issue else None, recheck=recheck,
+                      view=status_view(run, details, successor=view["successor"], **known),
                       **decorate(intent["snapshot"], intent["spec"]))
 
     def attestation_page(request, problem=None):
@@ -293,12 +336,8 @@ def create_app(settings, *, controller=None, worker=True):
     @app.get("/runs/{run_id}/status")
     def status(request: Request, run_id: str):
         with store.connect() as conn:
-            run = store.run(conn, run_id)
-            execution = conn.execute("""
-                SELECT e.id,e.progress,e.state FROM executions e JOIN approvals a ON a.id=e.approval_id
-                WHERE a.run_id=%s ORDER BY e.created_at DESC LIMIT 1
-                """, (run_id,)).fetchone()
-        return render(request, "partials/status", run={**run, "execution": execution})
+            run = {**store.run(conn, run_id), "approvals": store.approvals(conn, run_id)}
+        return render(request, "partials/status", run=run, view=run_view(run))
 
     @app.post("/runs/{run_id}/declarations")
     async def declarations(request: Request, run_id: str):
