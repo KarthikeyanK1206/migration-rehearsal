@@ -392,14 +392,13 @@ def status_view(run=None, approval=None, execution=None, target=None, retirement
             return maintenance(name)
         return view("progress", "Queued", f"Waiting for the rehearsal worker. Nothing changes on {name}.")
     if state == "running":
+        # The recorded activity is never cleared, so a saved probe result is the better account.
         wait = (run.get("progress") or {}).get("activity")
-        if wait:
-            doing = sentence(wait.capitalize())
-        elif tested and tested.get("phase") in STEP_TITLES:
+        if tested and tested.get("phase") in STEP_TITLES:
             writer = WRITER_WORDS.get(tested.get("writer"), "the writers")
             doing = f"Testing \"{STEP_TITLES[tested['phase']]}\" with {writer}."
         else:
-            doing = "Running checks on disposable copies."
+            doing = sentence(wait.capitalize()) if wait else "Running checks on disposable copies."
         return view("progress", "Rehearsing on copies", f"{doing} Nothing changes on {name}.")
     if state == "revalidating":
         return view("progress", "Re-checking",

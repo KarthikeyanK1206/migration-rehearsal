@@ -13,7 +13,7 @@
 </ol></section>
 <p>Target database: {{ target.id }} (local) · {{ target.state|state_label }} · {{ progress }}</p>
 {% if earlier %}
-<details><summary>Earlier rehearsals ({{ earlier|length }})</summary>
+<details id="details-earlier"><summary>Earlier rehearsals ({{ earlier|length }})</summary>
 <table><caption class="sr">Earlier rehearsals</caption>
 <thead><tr><th scope="col">Rehearsal</th><th scope="col">Plan</th><th scope="col">State</th></tr></thead>
 <tbody>{% for item in earlier %}

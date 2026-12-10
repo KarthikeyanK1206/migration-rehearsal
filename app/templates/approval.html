@@ -15,7 +15,7 @@
 {% with error = decision_error %}{% include "partials/problem.html" %}{% endwith %}
 {% endif %}
 {% if approval.state == 'stale' and approval.receipt.changed %}
-<details><summary>What changed</summary><ul>{% for _, change in approval.receipt.changed|items %}
+<details id="details-changed"><summary>What changed</summary><ul>{% for _, change in approval.receipt.changed|items %}
 <li>{{ change.name }}: <code>{{ change.old }}</code> → <code>{{ change.new }}</code></li>
 {% endfor %}</ul></details>
 {% endif %}
@@ -39,7 +39,7 @@
 </section>
 
 <div class="disclosures">
-<details><summary>Exact SQL ({{ sheet.statements }} {{ 'statement' if sheet.statements == 1 else 'statements' }})</summary>
+<details id="details-sql"><summary>Exact SQL ({{ sheet.statements }} {{ 'statement' if sheet.statements == 1 else 'statements' }})</summary>
 <table class="ops">
 <caption class="sr">Exact SQL for each approved step</caption>
 <thead><tr><th scope="col">Phase</th><th scope="col">Target action</th><th scope="col">SQL</th></tr></thead>
@@ -55,13 +55,13 @@
 </tr>{% endfor %}</tbody></table>
 {% if sheet.applied %}<p>Already applied: {{ sheet.applied|join(', ') }}.</p>{% endif %}
 </details>
-<details><summary>Coverage by step and writer</summary>
+<details id="details-coverage"><summary>Coverage by step and writer</summary>
 {{ grid(final_matrix, final.version) }}
-{% if first_matrix %}<details><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
+{% if first_matrix %}<details id="details-initial"><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
 {% include "partials/diff.html" %}
 {% include "partials/evidence.html" %}
 </details>
-<details><summary>Approval fingerprint (7 inputs)</summary>
+<details id="details-fingerprint"><summary>Approval fingerprint (7 inputs)</summary>
 <dl class="binding">
 {% for key, label in [('spec','Spec'),('contract_v1','v1 contract'),('contract_v2','v2 contract'),
 ('fixture','Fixture'),('evidence','Evidence'),('attestations','Attestations'),('target_fingerprint','Target schema')] %}
@@ -83,7 +83,7 @@
 {% if decision_error and not rejecting %}
 {% with error = decision_error %}{% include "partials/problem.html" %}{% endwith %}
 {% endif %}
-<form method="post" action="/approvals/{{ approval.id }}/approve#sign-off">
+<form method="post" action="/approvals/{{ approval.id }}/approve#sign-off" data-focus-status>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <div class="fields"><div><label for="reviewer">Your name</label>
   <input id="reviewer" name="reviewer" required maxlength="80" autocomplete="name"></div>
@@ -99,7 +99,7 @@
 {% if decision_error and rejecting %}
 {% with error = decision_error %}{% include "partials/problem.html" %}{% endwith %}
 {% endif %}
-<form method="post" action="/approvals/{{ approval.id }}/reject#reject">
+<form method="post" action="/approvals/{{ approval.id }}/reject#reject" data-focus-status>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="reason">Reason (required)</label>
   <textarea rows="3" id="reason" name="reason" maxlength="500" required></textarea>

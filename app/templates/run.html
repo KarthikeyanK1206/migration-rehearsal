@@ -72,14 +72,14 @@
 
 <div class="disclosures">
 {% if final %}
-<details><summary>Coverage by step and writer</summary>
+<details id="details-coverage"><summary>Coverage by step and writer</summary>
 <p class="location">Rehearsed on copies</p>
 {{ grid(final_matrix, final.version) }}
-{% if first_matrix %}<details><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
+{% if first_matrix %}<details id="details-initial"><summary>Initial proposal</summary>{{ grid(first_matrix, first.version) }}</details>{% endif %}
 {% include "partials/diff.html" %}
 {% set history = final.get('history', {}) %}
 {% if history.get('stats') %}
-<details><summary>Committed writer history</summary>
+<details id="details-history"><summary>Committed writer history</summary>
 <table>
   <caption>Rows and derived-value debt after each writer phase</caption>
   <thead><tr><th scope="col">Phase</th><th scope="col">Committed inserts</th><th scope="col">Missing before / after writes</th>
@@ -95,7 +95,7 @@
 </details>
 {% endif %}
 {% if sql_steps %}
-<details><summary>SQL for each step</summary>
+<details id="details-sql"><summary>SQL for each step</summary>
 {% for step in sql_steps %}<h3>{{ step.title }} <code>{{ step.phase }}</code></h3>
 {% for statement in step.sql %}<pre>{{ statement }}</pre>{% endfor %}{% endfor %}
 </details>
@@ -105,7 +105,7 @@
 {% set untrusted_result = run.result %}
 {% include "partials/untrusted.html" %}
 {% if run.events %}
-<details><summary>Activity log</summary>
+<details id="details-activity"><summary>Activity log</summary>
 <ol class="timeline">
 {% for event in run.events %}
   <li><time>{{ event.created_at.strftime('%H:%M:%S UTC') }}</time>
@@ -120,7 +120,7 @@
 </details>
 {% endif %}
 {% if run.approvals %}
-<details><summary>Approval history</summary>
+<details id="details-approvals"><summary>Approval history</summary>
 <table><caption class="sr">Approval requests for this run</caption>
 <thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col">Bound inputs that changed</th></tr></thead>
 <tbody>{% for a in run.approvals %}
@@ -130,7 +130,7 @@
   {% else %}—{% endfor %}</td></tr>{% endfor %}</tbody></table>
 </details>
 {% endif %}
-<details><summary>Run details</summary>
+<details id="details-run"><summary>Run details</summary>
 <p><code>{{ run.id }}</code> · orders on <code>{{ run.target_id }}</code> · revision {{ run.revision }}
   {% if run.verdict %}· verdict <code>{{ run.verdict }}</code>{% endif %}</p>
 {% if run.result.failure %}

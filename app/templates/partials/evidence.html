@@ -1,4 +1,4 @@
-<details class="evidence">
+<details class="evidence" id="details-evidence">
   <summary>All probe receipts ({{ evidence|length }})</summary>
   <p>Required writer inputs: <code>{{ writer_inputs | default([]) | safe_json }}</code>. Coverage is limited to declared conditions and registered inputs.</p>
   {% if freshness %}<p>{{ freshness.new }} new · {{ freshness.reused }} reused ·

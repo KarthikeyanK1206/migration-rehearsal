@@ -6,7 +6,7 @@
 {% if execution.progress.issue %}
 <div class="notice error">
   <p>{{ execution.progress.issue.fix }}</p>
-  <details><summary>Error details</summary>
+  <details id="details-error"><summary>Error details</summary>
   <p><code>{{ execution.progress.issue.code }}</code> · {{ execution.progress.issue.what }}</p>
   <p>Execution <code>{{ execution.id[:16] }}</code> · <code>{{ execution.state }}</code></p>
   {% if execution.progress.issue.lock_timeout_ms %}

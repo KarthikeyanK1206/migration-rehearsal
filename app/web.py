@@ -241,12 +241,25 @@ def create_app(settings, *, controller=None, worker=True):
                 """, (controller.target_id,)).fetchall()
             return runs, store.attestations(conn, controller.target_id)
 
+    def waited(run):
+        """Seconds in the current state, by the database clock, so every poll can show it."""
+        with store.connect() as conn:
+            return conn.execute("""
+                SELECT greatest(0, floor(extract(epoch FROM now() - COALESCE(
+                  CASE WHEN %s THEN (SELECT max(created_at) FROM events
+                                     WHERE run_id=%s AND event='rehearsal_started') END,
+                  %s))))::int AS seconds
+                """, (run["state"] == "running", run["id"], run["updated_at"])).fetchone()["seconds"]
+
     def run_view(run, known=None):
         known = known or facts(run)
         runs, attestations = history()
         row = next((item for item in runs if item["id"] == run["id"]), None)
         place = standing(row, runs, attestations, known["target"]) if row else {}
-        return status_view(run, **known, **place), place.get("stage", 1)
+        view = status_view(run, **known, **place)
+        if run["state"] in ACTIVE:
+            view |= {"elapsed": waited(run), "cap": str(settings.dollar_cap)}
+        return view, place.get("stage", 1)
 
     def summarize(source):
         """None when the declaration cannot be read or is outside the supported change."""
@@ -513,7 +526,7 @@ def create_app(settings, *, controller=None, worker=True):
             await run_in_threadpool(controller.attest, name, None, revoke=attestation_id)
         except Problem as exc:
             return await run_in_threadpool(attestation_page, request, exc)
-        return RedirectResponse("/attestations/new", status_code=303)
+        return RedirectResponse("/", status_code=303)
 
     return app
 

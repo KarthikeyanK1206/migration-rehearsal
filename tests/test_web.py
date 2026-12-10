@@ -478,6 +478,84 @@ def test_the_configured_planner_is_the_primary_choice(test_store):
             assert [re.search(r'value="(\w+)"', b)[1] for b in buttons if 'class="primary"' in b] == [primary]
 
 
+def test_a_saved_probe_names_the_step_even_after_a_rate_limit_wait():
+    run = a_run("running", progress={"activity": "waiting for rate limit"})
+    before = status_view(target=TARGET, run=run)
+    assert before["sentence"] == "Waiting for rate limit. Nothing changes on target_app."
+    probed = status_view(target=TARGET, run=run, tested={"phase": "P3", "writer": "v1"})
+    assert probed["sentence"] == "Testing \"Add the required check\" with old checkout. Nothing changes on target_app."
+
+
+def assert_disclosures_have_stable_ids(page):
+    opened = re.findall(r"<details\b([^>]*)>", page.text)
+    ids = [re.search(r'id="([^"]+)"', attributes) for attributes in opened]
+    assert all(ids), opened
+    assert len({match[1] for match in ids}) == len(ids)
+
+
+def test_waiting_display_separates_the_clock_from_what_is_announced(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        url = start(client).headers["location"]
+        queued = client.get(url)
+        band = re.search(r'<section id="run-status".*?</section>', queued.text, re.S)[0]
+        assert 'tabindex="-1"' in band and "aria-live" not in band
+        assert queued.text.count('id="status-announce" aria-live="polite"') == 1
+        assert re.search(r"Elapsed \d+ s</p>", band)
+        assert "Spent" not in band and "Planner limits" not in band
+
+        progress = {"iterations": 2, "tool_calls": 5, "model_calls": 3, "spent": "0.0125", "last_tool": "run_probe",
+                    "limits": {"iterations": 12, "tool_calls": 40, "model_calls": 20}}
+        with test_store.connect() as conn:
+            conn.execute("UPDATE runs SET mode='live',progress=%s WHERE id=%s",
+                         (test_store.json(progress), url.rsplit("/", 1)[1]))
+        fragment = client.get(url + "/status").text
+        assert re.search(r"Elapsed \d+ s · Spent \$0\.0125 of the \$\S+ cap</p>", fragment)
+        assert "Iterations" not in visible_text(fragment) and "run_probe" not in visible_text(fragment)
+        assert '<details id="planner-limits"><summary>Planner limits</summary>' in fragment
+        assert_disclosures_have_stable_ids(client.get(url))
+    css = (ROOT / "app/static/app.css").read_text()
+    assert "@keyframes" not in css and "animation: activity" not in css
+
+
+def visible_text(html):
+    return re.sub(r"<details\b.*?</details>", " ", html, flags=re.S)
+
+
+def test_decision_forms_hand_focus_to_the_next_page(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    secret = settings.approver_token.get_secret_value()
+    headers = {"Origin": settings.origin}
+
+    def forms(page):
+        return {re.search(r'action="([^"#]+)', form)[1]: "data-focus-status" in form.split(">")[0]
+                for form in re.findall(r"<form.*?</form>", page.text, flags=re.S)}
+
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        url = start(client).headers["location"]
+        assert controller.perform_next()
+        approval = "/approvals/" + controller.store.run_snapshot(url.rsplit("/", 1)[1])["approvals"][0]["id"]
+        page = client.get(approval)
+        assert forms(page) == {approval + "/approve": True, approval + "/reject": True}
+        for shown in (page, client.get(url), client.get("/")):
+            assert_disclosures_have_stable_ids(shown)
+
+        retirement = client.get("/attestations/new")
+        assert forms(retirement) == {"/attestations/new": True}
+        client.post("/attestations/new", headers=headers, data={
+            "csrf": token(retirement), "reviewer": "Reviewer", "approver_token": secret, "writer": "v1",
+            "confirm": "yes", "since": datetime.now(timezone.utc).isoformat()})
+        recorded = client.get("/attestations/new")
+        (revoke, focused), = forms(recorded).items()
+        assert revoke.endswith("/revoke") and focused
+        assert_disclosures_have_stable_ids(recorded)
+        done = client.post(revoke, headers=headers, follow_redirects=False,
+                           data={"csrf": token(recorded), "reviewer": "Reviewer", "approver_token": secret})
+        assert done.status_code == 303 and done.headers["location"] == "/"
+
+
 def test_rejection_posts_from_its_own_form(test_store):
     controller = Controller(test_store, "target_test")
     settings = test_store.db.settings
