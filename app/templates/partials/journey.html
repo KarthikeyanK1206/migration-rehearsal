@@ -1,0 +1,11 @@
+<nav class="journey" aria-label="Progress">
+  <p>Stage {{ journey.stage }} of 2 · {{ journey.title }}</p>
+  <ol>
+  {% for step in journey.steps %}
+    <li class="{{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+      {%- if step.state == 'done' %}<span aria-hidden="true">✓</span> {% endif -%}
+      {{ step.name }}{% if step.state == 'done' %}<span class="sr"> (done)</span>{% endif -%}
+    </li>
+  {% endfor %}
+  </ol>
+</nav>

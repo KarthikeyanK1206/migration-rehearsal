@@ -6,6 +6,7 @@ from .spec import CONDITIONS
 from .store import ACTIVE
 
 GLYPHS = {"progress": "⋯", "pending": "→", "blocked": "‖", "failed": "✕", "expired": "↺", "completed": "✓"}
+JOURNEY = ("Describe", "Rehearse", "Review", "Approve", "Verify")
 STEP_TITLES = {
     "P0": "Initial schema", "P1": "Add the field as optional", "P2": "Fill existing orders",
     "P2b": "Refill orders created meanwhile", "P2c": "Repair empty and outdated values",
@@ -158,6 +159,31 @@ def stage_of(run, attestations=()):
         return STAGES[run["verdict"]]
     before = [row for row in attestations if row["created_at"] <= run["created_at"]]
     return 2 if before and before[-1]["action"] == "retire" else 1
+
+
+def journey_step(run, execution=None):
+    """The journey step a rehearsal is on."""
+    state = run["state"]
+    if state in ("awaiting_approval", "completed", "rejected"):
+        return "Review"
+    broke = (state in EXECUTION_FAILURES and bool(execution) and execution["state"] == state
+             and not (run.get("result") or {}).get("failure"))
+    return "Verify" if state in ("executing", "done") or broke else "Rehearse"
+
+
+def journey(stage, current):
+    """The five-step strip. Stage 2 reuses the Stage 1 description."""
+    at = JOURNEY.index(current)
+    return {"stage": stage, "title": STAGE_NAMES[stage].split(" · ")[1], "steps": [
+        {"name": name + (" (from Stage 1)" if stage == 2 and name == "Describe" else ""),
+         "state": "done" if index < at else "current" if index == at else "todo"}
+        for index, name in enumerate(JOURNEY)]}
+
+
+def describe_stage(target, retirement):
+    """A new description is for Stage 2 only once Stage 1 is applied and old checkout is retired."""
+    prefix = set(target["prefix"])
+    return 2 if retired(retirement) and INTERIM_STEPS <= prefix and "P5" not in prefix else 1
 
 
 def split(plan, verdict, rows, done, *, retired=False, complete=False):

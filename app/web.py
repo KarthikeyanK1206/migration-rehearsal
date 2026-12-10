@@ -23,9 +23,10 @@ from .db import Database
 from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
-from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, findings, focus_run, latest_by_stage, moment,
-                           signing_sheet, split, stage_of, stage_rows, standing, status_view, step_sql, target_progress,
-                           tested_scope, waiting_for_old_checkout, where)
+from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, findings, focus_run, journey,
+                           journey_step, latest_by_stage, moment, signing_sheet, split, stage_of, stage_rows,
+                           standing, status_view, step_sql, target_progress, tested_scope, waiting_for_old_checkout,
+                           where)
 from .spec import MAX_SPEC_BYTES
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -248,7 +249,11 @@ def create_app(settings, *, controller=None, worker=True):
 
     def new_page(request, source=None, problem=None, selected="demo"):
         prepared = [{"id": key, "label": value[0], "yaml": preset_content(key)} for key, value in PRESETS.items()]
+        with store.connect() as conn:
+            stage = describe_stage(store.target(conn, controller.target_id),
+                                   store.latest_attestation(conn, controller.target_id))
         return render(request, "run_new", problem.status if problem else 200, title="New rehearsal",
+                      journey=journey(stage, "Describe" if stage == 1 else "Rehearse"),
                       source=preset_content(selected) if source is None else source[:MAX_SPEC_BYTES],
                       selected=selected, prepared=prepared, error=problem.envelope() if problem else None,
                       model_ready=bool(settings.model and settings.api_key))
@@ -267,7 +272,7 @@ def create_app(settings, *, controller=None, worker=True):
         unlinked = [item for item in run["result"].get("deferral", []) if not item.get("evidence_id")]
         title = "Rehearsal" if run.get("verdict") == "unsupported" else STAGE_NAMES[stage]
         return render(request, "run", problem.status if problem else 200, title=title,
-                      run=run, view=view,
+                      run=run, view=view, journey=journey(stage, journey_step(run, known["execution"])),
                       error=problem.envelope() if problem else None, edited=edited, stage=stage,
                       report=report, ready=verdict in ("interim_only", "finalize_ready"), unlinked=unlinked[:8],
                       active=run["state"] in ACTIVE,
@@ -299,11 +304,15 @@ def create_app(settings, *, controller=None, worker=True):
         # A stale request whose run is re-checking also shows the run's own live status.
         recheck = run_view(run)[0] if approval["state"] == "stale" and run["state"] in ACTIVE else None
         execution_where = where(known["execution"], run["target_id"]) if known["execution"] else None
+        sheet = signing_sheet(intent, settings.fixture_rows)
+        step = {"pending": "Approve", "approved": "Verify", "consumed": "Verify"}.get(
+            approval["state"]) or journey_step(run, known["execution"])
         return render(request, "approval", status, title="Approval", execution_where=execution_where, **view,
+                      journey=journey(sheet["stage"], step),
                       approval_enabled=eligibility.state == "eligible" and approval["state"] == "pending",
                       decision_error=issue.envelope() if issue else None, recheck=recheck,
                       view=status_view(run, details, successor=view["successor"], **known),
-                      sheet=signing_sheet(intent, settings.fixture_rows), rejecting=rejecting,
+                      sheet=sheet, rejecting=rejecting,
                       **decorate(intent["snapshot"], intent["spec"]))
 
     def attestation_page(request, problem=None):

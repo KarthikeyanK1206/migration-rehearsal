@@ -7,8 +7,8 @@ import pytest
 from app.config import ROOT
 from app.controller import Controller, HALTS, TRANSITIONS
 from app.errors import Problem
-from app.presentation import (GLYPHS, GUARD, findings, focus_run, signing_sheet, stage_rows, standing,
-                              status_view, target_progress)
+from app.presentation import (GLYPHS, GUARD, JOURNEY, describe_stage, findings, focus_run, journey, journey_step,
+                              signing_sheet, stage_rows, standing, status_view, target_progress)
 from app.web import create_app
 
 pytestmark = pytest.mark.postgres
@@ -147,7 +147,9 @@ def test_browser_persists_approval_across_process_creation(test_store):
         assert response.status_code == 303
         run_url = response.headers["location"]
         assert controller.perform_next()
+        assert current_step(client.get("/runs/new")) == "Describe"
         run = client.get(run_url)
+        assert current_step(run) == "Review"
         assert "check violation" in run.text and "Deterministic reference" in run.text
         order = [run.text.index(words) for words in (
             "Ready for review", "What the rehearsal found", "Blocks Stage 2", "Cleanup later",
@@ -162,6 +164,7 @@ def test_browser_persists_approval_across_process_creation(test_store):
         for shown in (run, page, client.get("/"), client.get("/attestations/new")):
             assert_no_raw_codes(shown)
         assert page.status_code == 200 and "What you are approving" in page.text
+        assert current_step(page) == "Approve" and "Stage 1 of 2 · Add and fill the field" in page.text
         assert "Approve and run Stage 1 on target_test" in page.text
         order = [page.text.index(heading) for heading in (
             "What you are approving", "What this does not do", "Risk you accept", "Tested scope",
@@ -194,7 +197,7 @@ def test_browser_persists_approval_across_process_creation(test_store):
         assert renewed.executor.perform_next()
         duplicate = client.post(approval + "/approve", data=fields, headers={"Origin": settings.origin})
         assert duplicate.status_code == 409
-        assert "Approved and used" in duplicate.text
+        assert "Approved and used" in duplicate.text and current_step(duplicate) == "Verify"
         assert "50,000 rows" in duplicate.text
         finished = client.get(run_url)
         assert "Stage 1 applied" in finished.text and "Record old checkout retirement" in finished.text
@@ -295,6 +298,36 @@ def test_stylesheet_follows_the_component_spec():
         assert rule in css
 
 
+def current_step(page):
+    """The one step marked current in the journey strip."""
+    marked = re.findall(r'<li class="current" aria-current="step">(.*?)</li>', page.text, flags=re.S)
+    assert len(marked) == 1 and page.text.count('aria-current="step"') == 1
+    return marked[0].strip()
+
+
+@pytest.mark.parametrize("case, step", [
+    ("run-queued", "Rehearse"), ("run-running", "Rehearse"), ("run-revalidating", "Rehearse"),
+    ("run-awaiting_approval", "Review"), ("run-completed", "Review"), ("run-rejected", "Review"),
+    ("run-executing", "Verify"), ("run-done", "Verify"), ("execution-failed", "Verify"),
+    ("execution-verification_failed", "Verify"), ("execution-blocked", "Verify"), ("run-failed", "Rehearse"),
+    ("run-interrupted", "Rehearse"), ("run-cap_reached", "Rehearse"),
+])
+def test_each_state_sits_on_one_journey_step(case, step):
+    assert journey_step(CASES[case]["run"], CASES[case].get("execution")) == step
+
+
+def test_stage_2_strip_reuses_the_stage_1_description():
+    strip = journey(2, "Review")
+    assert (strip["stage"], strip["title"]) == (2, "Make the field required")
+    assert strip["steps"][0] == {"name": "Describe (from Stage 1)", "state": "done"}
+    assert [step["state"] for step in strip["steps"]] == ["done", "done", "current", "todo", "todo"]
+    assert [step["name"] for step in journey(1, "Describe")["steps"]] == list(JOURNEY)
+    applied = {**TARGET, "prefix": ["P1", "P2", "P2b"]}
+    assert describe_stage(applied, RETIRED) == 2
+    assert [describe_stage(applied, record) for record in (None, REVOKED)] == [1, 1]
+    assert describe_stage({**TARGET, "prefix": []}, RETIRED) == 1
+
+
 def history_row(identifier, state, verdict, minute):
     when = NOW.replace(minute=minute)
     return {"id": identifier, "state": state, "verdict": verdict, "created_at": when, "updated_at": when}
@@ -351,6 +384,8 @@ def test_change_page_walks_from_not_started_to_ready_for_stage_2(test_store):
         assert recorded.status_code == 303 and recorded.headers["location"] == "/"
         gate = client.get("/")
         assert "Ready for Stage 2" in gate.text and f"/runs/new?from={run['id']}" in gate.text
+        describe = client.get("/runs/new")
+        assert current_step(describe) == "Rehearse" and "Describe (from Stage 1)" in describe.text
         assert_no_raw_codes(gate)
         assert_no_raw_codes(client.get("/attestations/new"))
 

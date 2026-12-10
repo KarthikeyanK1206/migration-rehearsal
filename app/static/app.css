@@ -46,6 +46,13 @@ main p, main li, .status-band p { max-width: 68ch; }
 .state-label.completed { color: var(--pass); }
 .status-sentence { font-size: var(--medium); font-weight: 500; line-height: 1.4; color: var(--ink); }
 .location { font-size: var(--small); color: var(--muted); }
+.journey { display: block; margin: var(--s3) 0; font-size: var(--small); }
+.journey p { margin: 0 0 var(--s1); }
+.journey ol { display: flex; flex-wrap: wrap; row-gap: var(--s1); list-style: none; margin: 0; padding: 0; }
+.journey li { padding: var(--s1) var(--s3); border-left: 1px solid var(--line); }
+.journey li:first-child { border-left: 0; padding-left: 0; }
+.journey .current { font-weight: 650; text-decoration: underline 2px var(--accent); text-underline-offset: .45em; }
+.journey .todo { color: var(--muted); }
 .actions .text-action { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
 .notice.error { border-block: 1px solid var(--error); margin: var(--s4) 0; padding: .55rem var(--s3); background: var(--error-wash); }
@@ -93,7 +100,7 @@ form > button { margin-top: var(--s3); }
 .sheet section { margin: var(--s4) 0; }
 .sheet section > h2 { padding-top: var(--s2); }
 .sheet .status-band { margin-block: var(--s3); }
-.sheet ol, .sheet ul.risks { margin: var(--s2) 0; padding-left: 1.4rem; }
+.sheet section ol, .sheet ul.risks { margin: var(--s2) 0; padding-left: 1.4rem; }
 .findings { list-style: none; margin: var(--s2) 0; padding: 0; }
 .findings li { padding: var(--s3) 0; }
 .findings li + li { border-top: 1px solid var(--line); }

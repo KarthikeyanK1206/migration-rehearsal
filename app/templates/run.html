@@ -4,6 +4,7 @@
 <p class="crumb"><a href="/">Change</a></p>
 <h1>{{ title }}</h1>
 <p class="muted">{{ 'Deterministic reference' if run.mode == 'local' else 'Adaptive planner' }}</p>
+{% include "partials/journey.html" %}
 {% include "partials/status.html" %}
 {% include "partials/problem.html" %}
 
