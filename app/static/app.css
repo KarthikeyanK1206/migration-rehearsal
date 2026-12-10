@@ -30,9 +30,10 @@ pre { white-space: pre-wrap; line-height: 1.5; margin: .2rem 0 .55rem; }
 .detail { display: block; font-size: var(--small); margin-top: var(--s1); }
 .status-band {
   border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: var(--s3) 0;
-  margin: var(--s4) 0; font-variant-numeric: tabular-nums;
+  margin: var(--s4) 0;
 }
-.status-band p { max-width: 68ch; }
+table, .metrics, .status-band { font-variant-numeric: tabular-nums; }
+main p, main li, .status-band p { max-width: 68ch; }
 .status-band > p:first-child { margin-top: 0; }
 .state-label { margin: 0; font-weight: 650; }
 .state-label strong { font-weight: 650; }
@@ -47,8 +48,7 @@ pre { white-space: pre-wrap; line-height: 1.5; margin: .2rem 0 .55rem; }
 .location { font-size: var(--small); color: var(--muted); }
 .actions .text-action { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
-.decision, .notice { border-left: 3px solid var(--accent); margin: var(--s4) 0; padding: .55rem var(--s3); background: var(--wash); }
-.notice.error { border-color: var(--error); background: var(--error-wash); }
+.notice.error { border-block: 1px solid var(--error); margin: var(--s4) 0; padding: .55rem var(--s3); background: var(--error-wash); }
 table { width: 100%; border-collapse: collapse; table-layout: auto; margin: var(--s3) 0; text-align: left; }
 caption { text-align: left; caption-side: top; color: var(--muted); font-size: var(--small); padding-bottom: var(--s2); }
 th, td { border-bottom: 1px solid var(--line); padding: .7rem var(--s2); vertical-align: top; overflow-wrap: anywhere; }
@@ -71,7 +71,7 @@ form { max-width: 64rem; }
 label { display: block; font-weight: 600; margin: var(--s3) 0 var(--s1); }
 input, select, textarea, .button, button { font: inherit; color: inherit; }
 input:not([type=checkbox],[type=hidden]), select, textarea {
-  width: 100%; background: var(--surface); border: 1px solid var(--heavy-rule); border-radius: 3px;
+  width: 100%; background: var(--surface); border: 1px solid var(--control); border-radius: 3px;
   padding: .65rem .75rem; min-height: 44px;
 }
 textarea { resize: vertical; font: var(--small)/1.5 var(--mono); }
@@ -81,7 +81,7 @@ select, input:not([type=checkbox],[type=hidden]) { max-width: 34rem; }
 .affirm input { width: 1.2rem; height: 1.2rem; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-top: var(--s3); }
 button, .button {
-  min-height: 44px; padding: .6rem .95rem; border: 1px solid var(--heavy-rule); border-radius: 3px;
+  min-height: 44px; padding: .6rem .95rem; border: 1px solid var(--control); border-radius: 3px;
   font-weight: 600; background: var(--surface); cursor: pointer; text-decoration: none; display: inline-flex;
   align-items: center; color: var(--ink);
 }
@@ -94,12 +94,26 @@ form > button { margin-top: var(--s3); }
 .sheet section > h2 { padding-top: var(--s2); }
 .sheet .status-band { margin-block: var(--s3); }
 .sheet ol, .sheet ul.risks { margin: var(--s2) 0; padding-left: 1.4rem; }
+.findings { list-style: none; margin: var(--s2) 0; padding: 0; }
+.findings li { padding: var(--s3) 0; }
+.findings li + li { border-top: 1px solid var(--line); }
+.findings p { margin: var(--s1) 0 0; }
+.findings p:first-child { margin-top: 0; }
+.findings strong { font-weight: 650; }
+.findings strong span { margin-right: .35em; }
+.findings .blocks strong { color: var(--error); }
+.findings .cleanup strong { color: var(--unknown); }
+.findings .passed strong { color: var(--pass); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.split > div + div { border-left: 1px solid var(--line); padding-left: var(--s4); }
+.split ol { margin: var(--s2) 0; padding-left: 1.4rem; }
+.example .value { font-family: var(--mono); white-space: pre-wrap; }
 .disclosures { display: flex; flex-wrap: wrap; column-gap: var(--s4); border-top: 1px solid var(--line); }
 .disclosures > details { margin: 0; }
 .disclosures > details[open] { flex-basis: 100%; min-width: 0; }
 .fields .help { margin-bottom: 0; }
 details { margin-block: var(--s2); }
-.stages { list-style: none; margin: var(--s4) 0; padding: 0; border-bottom: 1px solid var(--line); }
+.stages { list-style: none; max-width: 68ch; margin: var(--s4) 0; padding: 0; border-bottom: 1px solid var(--line); }
 .stages li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4);
   border-top: 1px solid var(--line); padding: var(--s2) 0; min-height: 60px; }
 .stages .name { flex: 0 1 22rem; font-weight: 600; }

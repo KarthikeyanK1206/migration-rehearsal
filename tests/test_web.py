@@ -283,6 +283,18 @@ def test_unavailable_recheck_keeps_pending_form_disabled(test_store, monkeypatch
 
 
 
+def test_stylesheet_follows_the_component_spec():
+    tokens = (ROOT / "app/static/tokens.css").read_text()
+    css = (ROOT / "app/static/app.css").read_text()
+    assert "--control: #7a8c8d" in tokens
+    assert css.count("1px solid var(--control)") == 2  # form fields and secondary buttons
+    assert "border-left: 3px" not in css and ".decision" not in css
+    assert "table, .metrics, .status-band { font-variant-numeric: tabular-nums; }" in css
+    assert "main p, main li, .status-band p { max-width: 68ch; }" in css
+    for rule in (".findings li + li", ".split > div + div", ".example .value"):
+        assert rule in css
+
+
 def history_row(identifier, state, verdict, minute):
     when = NOW.replace(minute=minute)
     return {"id": identifier, "state": state, "verdict": verdict, "created_at": when, "updated_at": when}

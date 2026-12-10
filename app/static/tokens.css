@@ -8,7 +8,7 @@
 }
 :root {
   --ink: #18262d; --muted: #495c65; --paper: #fcfcfa; --surface: #fff;
-  --line: #cfd8d7; --heavy-rule: #a6b7b7; --wash: #eef3f2;
+  --line: #cfd8d7; --heavy-rule: #a6b7b7; --control: #7a8c8d; --wash: #eef3f2;
   --accent: #075e59; --visited: #574b77; --focus: #156961;
   --error: #8b322f; --error-wash: #fbefec; --pass: #155b45; --unknown: #714d0e;
   --sans: 'IBM Plex Sans', system-ui, sans-serif;
