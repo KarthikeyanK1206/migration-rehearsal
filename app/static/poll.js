@@ -10,8 +10,10 @@ const take = () => {
   } catch { return null; }
 };
 const announcer = document.getElementById('status-announce');
-const words = band =>
-  `${band.querySelector('.state-label strong').textContent}: ${band.querySelector('.status-sentence').textContent}`;
+const words = band => {
+  const sentence = band.querySelector('.status-sentence');
+  return `${band.querySelector('.state-label strong').textContent}: ${sentence.dataset.announce ?? sentence.textContent}`;
+};
 const openIds = root => [...root.querySelectorAll('details[open][id]')].map(box => box.id);
 const reopen = ids => ids.forEach(id => {
   const box = document.getElementById(id);
@@ -75,8 +77,9 @@ if (region) {
     } catch {
       wait = Math.min(wait * 2, 15000);
       const message = region.querySelector('.poll-message');
-      message.textContent =
-        `Lost connection. Retrying in ${wait / 1000} s. The rehearsal keeps running on the server.`;
+      const continuing = region.dataset.state === 'executing'
+        ? 'The changes keep being applied on the server.' : 'The rehearsal keeps running on the server.';
+      message.textContent = `Lost connection. Retrying in ${wait / 1000} s. ${continuing}`;
       message.hidden = false;
     }
     setTimeout(poll, wait);

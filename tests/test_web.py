@@ -227,6 +227,7 @@ def test_missing_model_invalid_or_unsupported_orders_preflight(test_store):
         page = client.get(unsupported.headers["location"])
         assert "Not supported" in page.text and "change allows add_derived_required_column" in page.text
         assert "Not rehearsed · nothing changed on target_test" in page.text
+        assert current_step(page) == "Rehearse · Not supported"
 
 
 def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
@@ -318,6 +319,22 @@ def current_step(page):
 ])
 def test_each_state_sits_on_one_journey_step(case, step):
     assert journey_step(CASES[case]["run"], CASES[case].get("execution")) == step
+
+
+@pytest.mark.parametrize("name, words", [("unsupported", "Not supported"), ("assessment-failed", "Rehearsal failed")])
+def test_a_request_that_was_never_rehearsed_does_not_tick_rehearse(name, words):
+    run = CASES[name]["run"]
+    label = status_view(target=TARGET, run=run)["label"]
+    strip = journey(1, journey_step(run), label)
+    assert strip["steps"][1] == {"name": "Rehearse", "state": "current", "note": words}
+    assert [step["state"] for step in strip["steps"]] == ["done", "current", "todo", "todo", "todo"]
+
+
+def test_applying_announces_the_step_without_the_row_count():
+    shown = status_view(target=TARGET, **CASES["execution-running"])
+    assert shown["sentence"] == "Step 1 of 3: Add the field as optional. 5,000 rows changed so far."
+    assert shown["announce"] == "Step 1 of 3: Add the field as optional."
+    assert 'data-announce="{{ view.announce }}"' in (ROOT / "app/templates/partials/status.html").read_text()
 
 
 def test_stage_2_strip_reuses_the_stage_1_description():

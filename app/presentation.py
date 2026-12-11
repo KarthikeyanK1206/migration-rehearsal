@@ -166,9 +166,16 @@ def stage_of(run, attestations=()):
     return 2 if before and before[-1]["action"] == "retire" else 1
 
 
+def never_rehearsed(run):
+    """The request finished without a rehearsal: unsupported, or the assessment failed."""
+    return run["state"] == "completed" and run.get("verdict") in ("unsupported", "assessment_failed")
+
+
 def journey_step(run, execution=None):
     """The journey step a rehearsal is on."""
     state = run["state"]
+    if never_rehearsed(run):
+        return "Rehearse"
     if state in ("awaiting_approval", "completed", "rejected"):
         return "Review"
     broke = (state in EXECUTION_FAILURES and bool(execution) and execution["state"] == state
@@ -176,12 +183,13 @@ def journey_step(run, execution=None):
     return "Verify" if state in ("executing", "done") or broke else "Rehearse"
 
 
-def journey(stage, current):
-    """The five-step strip. Stage 2 reuses the Stage 1 description."""
+def journey(stage, current, note=None):
+    """The five-step strip. Stage 2 reuses the Stage 1 description. A note labels the current step."""
     at = JOURNEY.index(current)
     return {"stage": stage, "title": STAGE_NAMES[stage].split(" · ")[1], "steps": [
         {"name": name + (" (from Stage 1)" if stage == 2 and name == "Describe" else ""),
-         "state": "done" if index < at else "current" if index == at else "todo"}
+         "state": "done" if index < at else "current" if index == at else "todo",
+         **({"note": note} if note and index == at else {})}
         for index, name in enumerate(JOURNEY)]}
 
 
@@ -526,9 +534,10 @@ def applying(execution, name):
     number = position(phase, delta) if phase else min(len(done) + 1, total or 1)
     if phase is None and delta:
         phase = delta[number - 1]
-    text = (f"Step {number} of {total}: {STEP_TITLES.get(phase, 'Starting')}. "
-            f"{progress.get('rows', 0):,} rows changed so far." if total else "Starting the approved steps.")
-    return view("progress", f"Applying to {name}", text,
+    step = f"Step {number} of {total}: {STEP_TITLES.get(phase, 'Starting')}." if total else None
+    text = f"{step} {progress.get('rows', 0):,} rows changed so far." if step else "Starting the approved steps."
+    # The announcer reads the step only: a row count would be re-announced on every poll.
+    return view("progress", f"Applying to {name}", text, announce=step,
                 location=f"Applying to {name} · {len(done)} of {total} steps confirmed" if total else None)
 
 

@@ -2,7 +2,7 @@
   data-state="{{ run.state }}" data-poll="{% if run.state in active_states and not still %}/runs/{{ run.id }}/status{% endif %}"
   tabindex="-1" aria-label="{{ region_label|default('Rehearsal status') }}">
   <p class="state-label {{ view.tone }}"><span aria-hidden="true">{{ view.glyph }}</span> <strong>{{ view.label }}</strong></p>
-  <p class="status-sentence">{{ view.sentence }}</p>
+  <p class="status-sentence"{% if view.announce %} data-announce="{{ view.announce }}"{% endif %}>{{ view.sentence }}</p>
   {% if view.location %}<p class="location">{{ view.location }}</p>{% endif %}
   {% if view.elapsed is defined %}
   <p class="location">Elapsed {{ view.elapsed }} s{% if run.mode == 'live' %} · Spent ${{ run.progress.spent|default('0') }} of the ${{ view.cap }} cap{% endif %}</p>

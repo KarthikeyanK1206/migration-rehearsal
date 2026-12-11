@@ -23,6 +23,6 @@ MESSAGES = {
 
 def consequence(code, writer=None, operation=None):
     if code == "23514" and writer == "v1" and operation == "insert":
-        return "Old pods' checkout inserts fail from this phase on."
+        return "Older checkout instances would fail to create orders if this field became required now."
     return MESSAGES.get(code, "Review the observed evidence before advancing.")
 

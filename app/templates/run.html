@@ -86,9 +86,9 @@
   <th scope="col">Stale before / after writes</th></tr></thead>
   <tbody>{% for phase in ['P0'] + final.ops if phase in history.stats %}
   {% set row = history.stats[phase] %}
-  <tr><th scope="row"><code>{{ phase }}</code></th><td>{{ row.inserted }}</td>
-  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.nulls }} / {{ row.after_writers.nulls }}{% endif %}</td>
-  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.drift }} / {{ row.after_writers.drift }}{% endif %}</td></tr>
+  <tr><th scope="row"><code>{{ phase }}</code></th><td>{{ row.inserted|number }}</td>
+  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.nulls|number }} / {{ row.after_writers.nulls|number }}{% endif %}</td>
+  <td>{% if phase == 'P0' %}N/A{% else %}{{ row.before_writers.drift|number }} / {{ row.after_writers.drift|number }}{% endif %}</td></tr>
   {% endfor %}</tbody>
 </table></details>
 {% endif %}

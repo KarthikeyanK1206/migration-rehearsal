@@ -16,16 +16,16 @@ make rehearse
 
 A fresh source copy and empty database volume reached the counterexample in 14.19 seconds on December 7, 2026 UTC, with Docker running and base images cached. [Clean-start output](evals/evidence/post-freeze/verification.log)
 
-Open the web address and select **Run deterministic reference** for a key-free browser rehearsal. **Start rehearsal** uses the adaptive planner. For live usage, populate OPENAI_API_KEY and MR_MODEL in the local .env, run make up to load them, then run make doctor. To use GPT-6 Luna, set `MR_MODEL=gpt-6-luna`. The entries in the price catalog are candidates until the account can retrieve the model and a metered tool call succeeds. [Price catalog](evals/prices.yaml) · [GPT-6 Luna API model](https://developers.openai.com/api/docs/models/gpt-6-luna)
+Open the web address, choose **Describe the change** on the Change page, then **Rehearse with the fixed reference plan** for a key-free browser rehearsal. **Rehearse with the AI planner** uses the adaptive planner. For live usage, populate OPENAI_API_KEY and MR_MODEL in the local .env, run make up to load them, then run make doctor. To use GPT-6 Luna, set `MR_MODEL=gpt-6-luna`. The entries in the price catalog are candidates until the account can retrieve the model and a metered tool call succeeds. [Price catalog](evals/prices.yaml) · [GPT-6 Luna API model](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
 ## Tasks
 
 | Task | Entry point |
 |---|---|
 | First counterexample | make rehearse |
-| Edit a declaration | New rehearsal or **Revise writer declarations** on a completed run |
-| Review an execution | **Review approval request** on a verified run |
-| Retire or re-enable v1 | **Writer retirement** and its append-only history |
+| Edit a declaration | **Change the description** or **Edit declaration** on a rehearsal page |
+| Review an execution | **Review Stage 1 for approval** or **Review Stage 2 for approval** on a rehearsal or the Change page |
+| Retire or re-enable v1 | **Old writer retirement** and its append-only history |
 | Restart with state | make down followed by make up |
 | Run key-free tests | make test and make defense |
 | Run four live prompt-injection cases | make attacks with a configured model |

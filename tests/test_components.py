@@ -213,6 +213,7 @@ def test_findings_and_grid_keep_the_rejection_that_forced_the_wait():
     blocked, = findings(evidence, ["baseline"], blocker["id"])["blocks"]
     assert (blocked["stage"], blocked["who"], blocked["id"]) == (2, "old checkout insert", blocker["id"])
     assert blocked["sentence"] == consequence("23514", "v1", "insert")
+    assert blocked["sentence"] == "Older checkout instances would fail to create orders if this field became required now."
     plan = {"ops": ops, "retired": False, "historic_prefix": []}
     rows = matrix(plan, None, evidence, ["baseline"])
     assert [row["phase"] for row in rows] == ["P0", *ops, "P3"]

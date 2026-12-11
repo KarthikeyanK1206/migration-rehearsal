@@ -25,7 +25,7 @@ from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
 from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, example, findings, focus_run, journey,
-                           journey_step, latest_by_stage, moment, reference_page, signing_sheet, split, stage_of,
+                           journey_step, latest_by_stage, moment, never_rehearsed, reference_page, signing_sheet, split, stage_of,
                            stage_rows, standing, status_view, step_sql, summary, target_progress, tested_scope,
                            waiting_for_old_checkout, where)
 from .spec import MAX_SPEC_BYTES, parse_spec
@@ -315,7 +315,9 @@ def create_app(settings, *, controller=None, worker=True):
         unlinked = [item for item in run["result"].get("deferral", []) if not item.get("evidence_id")]
         title = "Rehearsal" if run.get("verdict") == "unsupported" else STAGE_NAMES[stage]
         return render(request, "run", problem.status if problem else 200, title=title,
-                      run=run, view=view, journey=journey(stage, journey_step(run, known["execution"])),
+                      run=run, view=view,
+                      journey=journey(stage, journey_step(run, known["execution"]),
+                                      view["label"] if never_rehearsed(run) else None),
                       example=None if run.get("verdict") == "unsupported" else change_example(run["declaration"]),
                       derivation=TRANSFORM_WORDS.get(run["declaration"].get("transform"), "derived from reference"),
                       error=problem.envelope() if problem else None, edited=edited, stage=stage,

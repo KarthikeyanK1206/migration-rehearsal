@@ -57,6 +57,30 @@ await page.waitForFunction(() => !document.querySelector('.poll-message:not([hid
 assert.notEqual(await focused(), 'run-status');
 passed('reconnecting without a state change does not move focus');
 
+// The same held page, re-labelled as an apply in progress.
+const applying = rows => original.replace(/data-state="[a-z_]+"/, 'data-state="executing"')
+  .replace(/(<p class="status-sentence")>[^<]*/,
+    `$1 data-announce="Step 2 of 3: Fill existing orders.">Step 2 of 3: Fill existing orders. ${rows} rows changed so far.`);
+await page.unroute('**/status');
+await page.reload();
+let rows = 2500;
+await page.route('**/status', route => down ? route.abort()
+  : route.fulfill({ contentType: 'text/html', body: applying(rows += 2500) }));
+await page.locator('#run-status').evaluate(band => { band.dataset.state = 'executing'; });
+await page.waitForFunction(() => document.getElementById('status-announce').textContent.includes('Step 2 of 3'));
+const spoken = await said();
+assert.ok(!spoken.includes('rows'), spoken);
+await page.getByText(/12500 rows changed/).waitFor();
+assert.equal(await said(), spoken);
+passed('row counts are shown but not announced');
+
+down = true;
+await page.getByText('Lost connection. Retrying in 4 s. The changes keep being applied on the server.').waitFor();
+passed('lost connection during apply says the changes continue');
+down = false;
+await page.unroute('**/status');
+await page.reload();
+
 await page.locator('#details-untrusted > summary').click();
 await page.evaluate(() => window.scrollTo(0, 120));
 const before = await page.evaluate(() => window.scrollY);
