@@ -12,7 +12,7 @@
   <li>Pending approvals expire.{% if pending %} {{ pending|length }} listed below.{% endif %}</li>
   <li>A separate approval still runs Stage 2.</li>
 </ul>
-{% if pending %}<ul>{% for item in pending %}<li><a href="/approvals/{{ item.id }}">Approval request opened {{ item.opened }}</a></li>{% endfor %}</ul>{% endif %}
+{% if pending %}<ul>{% for item in pending %}<li><a class="help-link" href="/approvals/{{ item.id }}">Approval request opened {{ item.opened }}</a></li>{% endfor %}</ul>{% endif %}
 </section>
 {% if not active %}
 <section aria-labelledby="attest-title">

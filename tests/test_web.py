@@ -228,6 +228,7 @@ def test_missing_model_invalid_or_unsupported_orders_preflight(test_store):
         assert "Not supported" in page.text and "change allows add_derived_required_column" in page.text
         assert "Not rehearsed · nothing changed on target_test" in page.text
         assert current_step(page) == "Rehearse · Not supported"
+        assert "Tested scope:" not in page.text
 
 
 def test_origin_csrf_token_and_escaping_with_redaction(test_store, capsys):
@@ -619,6 +620,8 @@ def test_findings_use_the_declared_scope_and_merge_cleanup_steps():
     ]
     found = findings(evidence, ["baseline"])
     cleanup, = found["cleanup"]
+    assert cleanup["sentence"] == ("Old checkout leaves the new field empty on orders it creates. "
+                                   "Stage 2 repairs these rows first.")
     assert cleanup["steps"] == ["Add the field as optional", "Fill existing orders"]
     blocked, = found["blocks"]
     assert (blocked["stage"], blocked["who"], blocked["error"]) == (2, "old checkout insert", "check violation")

@@ -8,7 +8,8 @@ body { margin: 0; color: var(--ink); font: var(--body)/1.55 var(--sans); }
 .site-inner { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; min-height: 68px; }
 nav { display: flex; flex-wrap: wrap; gap: var(--s3); }
 nav a { padding-block: .65rem; }
-.wordmark { font-size: var(--medium); font-weight: 650; text-decoration: none; color: var(--ink); }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--medium); font-weight: 650;
+  text-decoration: none; color: var(--ink); }
 .wordmark:visited { color: var(--ink); }
 main { padding: var(--s5) 0 3.5rem; }
 h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 650; }
@@ -25,6 +26,7 @@ code, pre, textarea { font-family: var(--mono); font-size: var(--small); overflo
 pre { white-space: pre-wrap; line-height: 1.5; margin: .2rem 0 .55rem; }
 .crumb, .muted, .detail, time { color: var(--muted); }
 .crumb { font-size: var(--small); margin: 0 0 var(--s3); }
+.crumb a { padding-block: .85rem; } /* a 44px target without moving the line */
 .page { display: flex; align-items: start; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
 .mode { font-size: var(--small); color: var(--muted); }
 .detail { display: block; font-size: var(--small); margin-top: var(--s1); }

@@ -322,7 +322,7 @@ def create_app(settings, *, controller=None, worker=True):
                       derivation=TRANSFORM_WORDS.get(run["declaration"].get("transform"), "derived from reference"),
                       error=problem.envelope() if problem else None, edited=edited, stage=stage,
                       report=report, ready=verdict in ("interim_only", "finalize_ready"), unlinked=unlinked[:8],
-                      active=run["state"] in ACTIVE,
+                      active=run["state"] in ACTIVE, unrehearsed=never_rehearsed(run),
                       split=split(shown["final"], verdict, settings.fixture_rows, done,
                                   retired=(known["retirement"] or {}).get("action") == "retire",
                                   complete="P5" in known["target"]["prefix"]),

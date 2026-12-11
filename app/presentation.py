@@ -47,6 +47,16 @@ PASSED = {
 }
 
 
+# The approved copy for this finding. The stored receipt keeps the consequence the rehearsal wrote.
+LEGACY_NULL = "Old checkout leaves the new field empty on orders it creates. Stage 2 repairs these rows first."
+
+
+def finding_sentence(item):
+    if (item["code"], item["writer"], item["operation"]) == ("legacy_null", "v1", "insert"):
+        return LEGACY_NULL
+    return consequence(item["code"] or "unknown", item["writer"], item["operation"])
+
+
 def in_scope(evidence, conditions, cited=None):
     """The receipts a verdict rests on: valid, and declared, sampled or cited as the reason."""
     scope = {*(conditions or ["baseline"]), "sample"}
@@ -70,7 +80,7 @@ def findings(evidence, conditions=None, cited=None):
         key = (group, item["phase"] if blocks else None, item["writer"], item["operation"], item["code"])
         found = grouped.setdefault(key, {
             "group": group, "writer": item["writer"], "stage": 2 if item["phase"] in STAGE_2_STEPS else 1,
-            "sentence": consequence(item["code"] or "unknown", item["writer"], item["operation"]),
+            "sentence": finding_sentence(item),
             "steps": [], "conditions": set(), "id": item["id"],
             "who": f"{WRITER_WORDS[item['writer']]} {item['operation']}",
             "error": STATE_NAMES.get(item["code"]) or CHECK_NAMES.get(item["code"]),

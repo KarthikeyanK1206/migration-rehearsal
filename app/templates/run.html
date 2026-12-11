@@ -152,5 +152,5 @@
 </form></details>
 {% endif %}
 </div>
-<p class="muted">Tested scope: {{ coverage.scope }} {{ coverage.untested }}</p>
+{% if not unrehearsed %}<p class="muted">Tested scope: {{ coverage.scope }} {{ coverage.untested }}</p>{% endif %}
 {% endblock %}
