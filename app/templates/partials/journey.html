@@ -1,5 +1,8 @@
 <nav class="journey" aria-label="Progress">
-  <p>Stage {{ journey.stage }} of 2 · {{ journey.title }}</p>
+  {% set at = journey.steps|map(attribute='state')|list %}
+  <p>Stage {{ journey.stage }} of 2 ·
+    <span class="wide">{{ journey.title }}</span>
+    {% for step in journey.steps if step.state == 'current' %}<span class="narrow">Step {{ at.index('current') + 1 }} of {{ at|length }}: {{ step.name.split(' (')[0] }}</span>{% endfor %}</p>
   <ol>
   {% for step in journey.steps %}
     <li class="{{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>

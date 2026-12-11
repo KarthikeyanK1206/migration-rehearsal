@@ -167,7 +167,7 @@ def test_browser_persists_approval_across_process_creation(test_store):
         for shown in (run, page, client.get("/"), client.get("/attestations/new")):
             assert_no_raw_codes(shown)
         assert page.status_code == 200 and "What you are approving" in page.text
-        assert current_step(page) == "Approve" and "Stage 1 of 2 · Add and fill the field" in page.text
+        assert current_step(page) == "Approve" and '<span class="wide">Add and fill the field</span>' in page.text
         assert "Approve and run Stage 1 on target_test" in page.text
         order = [page.text.index(heading) for heading in (
             "What you are approving", "What this does not do", "Risk you accept", "Tested scope",
@@ -301,6 +301,16 @@ def test_stylesheet_follows_the_component_spec():
     assert "main p, main li, .status-band p { max-width: 68ch; }" in css
     for rule in (".findings li + li", ".split > div + div", ".example .value"):
         assert rule in css
+
+
+def test_stylesheet_has_the_narrow_layouts():
+    css = (ROOT / "app/static/app.css").read_text()
+    narrow = css[css.index("@media (max-width: 600px)"):]
+    for rule in (".journey ol { position: absolute", ".journey .narrow { display: inline; }", ".primary { width: 100%",
+                 ".split { grid-template-columns: 1fr;", ".example tr { display: flex", ".fields { flex-direction: column"):
+        assert rule in narrow, rule
+    strip = (ROOT / "app/templates/partials/journey.html").read_text()
+    assert "Step {{ at.index('current') + 1 }} of {{ at|length }}" in strip
 
 
 def current_step(page):

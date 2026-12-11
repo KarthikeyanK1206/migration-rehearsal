@@ -35,7 +35,7 @@
 {% endif %}
 <section aria-labelledby="retirement-history"><h2 id="retirement-history">Retirement history</h2>
 {% if records %}
-<table><caption class="sr">Append-only retirement records</caption>
+<table class="records"><caption class="sr">Append-only retirement records</caption>
 <thead><tr><th scope="col">Record</th><th scope="col">Reviewer</th><th scope="col">Stopped since</th></tr></thead>
 <tbody>{% for item in records %}<tr>
   <th scope="row">{{ 'Retired' if item.action == 'retire' else 'Revoked' }}</th>
