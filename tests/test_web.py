@@ -638,6 +638,13 @@ def test_findings_use_the_declared_scope_and_merge_cleanup_steps():
     assert "Input conditions not tested: whitespace, ascii collision, long." in sheet["untested"]
 
 
+def test_an_outdated_value_is_described_without_internal_codes():
+    found = findings([receipt("P2", "v1", "update", code="legacy_drift")], ["baseline"])
+    assert found["cleanup"][0]["sentence"] == (
+        "When old checkout changes an order's reference, the new field keeps the old value. "
+        "Stage 2 repairs these rows first.")
+
+
 def test_stage_2_button_names_what_becomes_required():
     shown = status_view(target=TARGET, run=a_run("awaiting_approval", "finalize_ready"),
                         approval={**an_approval("pending"), "intent": {"verdict": "finalize_ready"}})

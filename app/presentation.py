@@ -47,14 +47,19 @@ PASSED = {
 }
 
 
-# The approved copy for this finding. The stored receipt keeps the consequence the rehearsal wrote.
-LEGACY_NULL = "Old checkout leaves the new field empty on orders it creates. Stage 2 repairs these rows first."
+# Approved copy for the cleanup findings. The stored receipt keeps the consequence the rehearsal wrote.
+CLEANUP_SENTENCES = {
+    ("legacy_null", "v1", "insert"):
+        "Old checkout leaves the new field empty on orders it creates. Stage 2 repairs these rows first.",
+    ("legacy_drift", "v1", "update"):
+        "When old checkout changes an order's reference, the new field keeps the old value. "
+        "Stage 2 repairs these rows first.",
+}
 
 
 def finding_sentence(item):
-    if (item["code"], item["writer"], item["operation"]) == ("legacy_null", "v1", "insert"):
-        return LEGACY_NULL
-    return consequence(item["code"] or "unknown", item["writer"], item["operation"])
+    return (CLEANUP_SENTENCES.get((item["code"], item["writer"], item["operation"]))
+            or consequence(item["code"] or "unknown", item["writer"], item["operation"]))
 
 
 def in_scope(evidence, conditions, cited=None):
