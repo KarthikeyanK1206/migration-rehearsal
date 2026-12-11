@@ -295,6 +295,7 @@ def test_stylesheet_follows_the_component_spec():
     assert "--control: #7a8c8d" in tokens
     assert css.count("1px solid var(--control)") == 2  # form fields and secondary buttons
     assert "border-left: 3px" not in css and ".decision" not in css
+    assert ".notice" not in css
     assert "table, .metrics, .status-band { font-variant-numeric: tabular-nums; }" in css
     assert "main p, main li, .status-band p { max-width: 68ch; }" in css
     for rule in (".findings li + li", ".split > div + div", ".example .value"):
@@ -628,3 +629,37 @@ def test_browser_declared_inputs_are_mandatory(test_store):
         assert row["result"]["plans"][-1]["sample_conditions"]
         page = client.get(response.headers["location"])
         assert "Required writer inputs" in page.text
+
+
+def test_errors_lead_with_the_plain_sentence_and_link_to_help(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        page = start(client, source="table: [")
+        band = re.search(r'<div class="status-band problem" id="form-errors" role="alert">.*?</div>', page.text, re.S)[0]
+        what = re.search(r'<p class="state-label failed"><span aria-hidden="true">✕</span> <strong>(.+?)</strong>', band)[1]
+        assert what and "invalid_spec" not in what
+        assert band.index(what) < band.index("Error code <code>invalid_spec</code>")
+        assert 'href="/help/errors#invalid_spec">What this means ›</a>' in band
+        assert 'aria-describedby="form-errors"' in page.text
+
+
+def test_help_errors_renders_the_recovery_document_with_its_anchors(test_store):
+    controller = Controller(test_store, "target_test")
+    settings = test_store.db.settings
+    source = (ROOT / "docs/errors.md").read_text()
+    anchors = re.findall(r'<a id="([^"]+)"></a>', source)
+    with TestClient(create_app(settings, controller=controller, worker=False), base_url=settings.origin) as client:
+        page = client.get("/help/errors")
+        assert page.status_code == 200 and "<h1>Errors and recovery</h1>" in page.text
+        assert "target_drift" in anchors
+        assert re.findall(r'<tr id="([^"]+)"', page.text) == anchors
+        assert "Durable states</h2>" in page.text and "&lt;a id" not in page.text and "|---" not in page.text
+        assert "script-src 'self'; font-src 'self'" in page.headers["content-security-policy"]
+        assert "style=" not in page.text and "<style" not in page.text
+        assert client.post("/help/errors").status_code == 405
+
+
+def test_reset_help_links_to_the_matching_anchor():
+    template = (ROOT / "app/templates/partials/status.html").read_text()
+    assert 'href="/help/errors#target_drift"' in template

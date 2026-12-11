@@ -1,5 +1,7 @@
 """Words for backend states. Read-only: nothing here decides what may run."""
 
+import re
+
 from psycopg import sql
 
 from .catalog import DATA_PHASES, PHASES, TABLE, TRANSFORM_SQL, rendered_sql, transform
@@ -20,6 +22,7 @@ STAGE_NAMES = {1: "Stage 1 · Add and fill the field", 2: "Stage 2 · Make the f
 EXECUTION_FAILURES = ("failed", "verification_failed", "blocked")
 GUARD = ("Do this only after the last old checkout instance has stopped. "
          "Recording it expires pending approvals.")
+ANCHOR = re.compile(r'<a id="([a-z0-9_]+)"></a>')
 # Ordered: the first changed field explains an expired request.
 CHANGE_WORDS = {
     "revision": "the declaration changed", "spec": "the declaration changed",
@@ -257,6 +260,27 @@ def moment(value):
 def sentence(text):
     text = (text or "").strip()
     return text if not text or text[-1] in ".!?\"”" else text + "."
+
+
+def reference_page(text):
+    """docs/errors.md as headings, paragraphs and tables. Row anchors become row ids."""
+    heading, blocks = "", []
+    for chunk in re.split(r"\n\s*\n", text.strip()):
+        lines = chunk.strip().splitlines()
+        if lines[0].startswith("# "):
+            heading = lines[0][2:]
+        elif lines[0].startswith("#"):
+            blocks.append({"kind": "heading", "text": lines[0].lstrip("# ")})
+        elif lines[0].startswith("|"):
+            head, _, *body = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
+            rows = []
+            for cells in body:
+                anchor = ANCHOR.match(cells[0])
+                rows.append({"id": anchor[1] if anchor else None, "cells": [ANCHOR.sub("", cell) for cell in cells]})
+            blocks.append({"kind": "table", "head": head, "rows": rows})
+        else:
+            blocks.append({"kind": "text", "text": " ".join(lines)})
+    return {"heading": heading, "blocks": blocks}
 
 
 def view(tone, label, text, action_label=None, action_href=None, location=None, **extra):

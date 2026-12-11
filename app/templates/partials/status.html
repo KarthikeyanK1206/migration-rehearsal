@@ -19,7 +19,8 @@
   {% if view.reset_help %}
   <details id="how-to-reset"><summary>How to reset</summary>
     <p>This discards the target database. Run <code>make target CONFIRM=1</code>, then request a new approval.
-    {% if view.reset_help == 'target_drift' %}Background: <code>docs/errors.md#target_drift</code>.{% endif %}</p>
+    </p>
+    {% if view.reset_help == 'target_drift' %}<p><a class="help-link" href="/help/errors#target_drift">What this means ›</a></p>{% endif %}
   </details>
   {% endif %}
   {% if view.guard %}<p>{{ view.guard }}</p>{% endif %}

@@ -5,6 +5,7 @@ COPY requirements.lock .
 RUN python -m pip install --disable-pip-version-check --no-cache-dir -r requirements.lock
 COPY app app
 COPY docs/spec.md app/static/spec.txt
+COPY docs/errors.md docs/errors.md
 COPY evals evals
 COPY scripts scripts
 COPY tests tests

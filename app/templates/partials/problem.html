@@ -1,10 +1,11 @@
 {% if error %}
-<div class="notice error" id="form-errors" role="alert">
-  <p><code>{{ error.code }}</code> · {{ error.what }}</p>
+<div class="status-band problem" id="form-errors" role="alert">
+  <p class="state-label failed"><span aria-hidden="true">✕</span> <strong>{{ error.what }}</strong></p>
+  {% if error.fix %}<p>{{ error.fix }}</p>{% endif %}
   {% if error.context.fields %}<ul>{% for field in error.context.fields %}
   <li>{% if field is mapping %}<code>{{ field.field }}</code> · {{ field.problem|replace('_',' ') }}{% else %}{{ field }}{% endif %}</li>
   {% endfor %}</ul>{% endif %}
-  {% if error.fix %}<p>{{ error.fix }}</p>{% endif %}
-  {% if error.trace_id %}<p>Trace <code>{{ error.trace_id }}</code></p>{% endif %}
+  <p class="location">Error code <code>{{ error.code }}</code>{% if error.trace_id %} · Trace <code>{{ error.trace_id }}</code>{% endif %}
+    · <a class="help-link" href="/help/errors#{{ error.code }}">What this means ›</a></p>
 </div>
 {% endif %}

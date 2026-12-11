@@ -25,9 +25,9 @@ from .errors import Problem, unavailable
 from .guards import Ledger
 from .identity import canonical
 from .presentation import (STAGE_NAMES, TRANSFORM_WORDS, clock, describe_stage, example, findings, focus_run, journey,
-                           journey_step, latest_by_stage, moment, signing_sheet, split, stage_of, stage_rows, standing,
-                           status_view, step_sql, summary, target_progress, tested_scope, waiting_for_old_checkout,
-                           where)
+                           journey_step, latest_by_stage, moment, reference_page, signing_sheet, split, stage_of,
+                           stage_rows, standing, status_view, step_sql, summary, target_progress, tested_scope,
+                           waiting_for_old_checkout, where)
 from .spec import MAX_SPEC_BYTES, parse_spec
 from .store import ACTIVE, Store
 from .verifier import matrix, plan_diff
@@ -431,6 +431,11 @@ def create_app(settings, *, controller=None, worker=True):
         if not ok:
             body["error"] = unavailable().envelope()
         return JSONResponse(body, status_code=200 if ok else 503)
+
+    @app.get("/help/errors")
+    def help_errors(request: Request):
+        return render(request, "help_errors", title="Errors and recovery",
+                      **reference_page((ROOT / "docs/errors.md").read_text()))
 
     @app.get("/runs/new")
     def new(request: Request, preset: str = "demo", earlier: str | None = Query(None, alias="from")):

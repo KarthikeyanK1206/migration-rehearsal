@@ -4,7 +4,7 @@
 {% if execution_where %}<p class="location">{{ execution_where }}</p>{% endif %}
 <p><strong>{{ execution.state|state_label }}</strong></p>
 {% if execution.progress.issue %}
-<div class="notice error">
+<div>
   <p>{{ execution.progress.issue.fix }}</p>
   <details id="details-error"><summary>Error details</summary>
   <p><code>{{ execution.progress.issue.code }}</code> · {{ execution.progress.issue.what }}</p>

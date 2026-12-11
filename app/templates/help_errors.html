@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumb"><a href="/">Change</a></p>
+<h1>{{ heading }}</h1>
+{% for block in blocks %}
+{% if block.kind == 'heading' %}<h2 class="doc-heading">{{ block.text }}</h2>
+{% elif block.kind == 'text' %}<p>{{ block.text }}</p>
+{% else %}
+<table class="reference">
+  <thead><tr>{% for cell in block.head %}<th scope="col">{{ cell }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in block.rows %}
+  <tr{% if row.id %} id="{{ row.id }}"{% endif %}>{% for cell in row.cells %}<td data-label="{{ block.head[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endfor %}
+{% endblock %}
