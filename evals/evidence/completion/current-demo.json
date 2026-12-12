@@ -1,16 +1,101 @@
 {
   "mode": "live",
-  "demo_reassessments": [],
-  "run": "http://localhost:8000/runs/run_dfbd9d7963ee43788deeef7dd80f5564",
-  "first_approval": "/approvals/apr_114a9b4c63c240b180479360c756e6b5",
-  "initial_enforcement_block": "P3 · v1 insert · 23514 check violation",
-  "first_had_multiple_plans": false,
+  "recorded_on": "2026-12-10",
+  "video": "submission/demo.mp4",
+  "video_seconds": 497.79,
+  "video_edit": "Re-edited December 10, 2026 from the same raw recording: problem-first opening using deck slides 2-3, a roadmap card, five part cards, highlight boxes and cut-in zooms on the narrated element, and a progress tracker. The events table, queried at the end of the recording, is shown after the self-correction it documents, and the narration says when it was queried. Waits are compressed as listed in demo-chapters.json.",
+  "previous_video": "submission/demo-previous.mp4 (receipts: previous-demo.json, completion-receipt.json)",
+  "run": "http://localhost:8000/runs/run_1b88a999ddb74cb795dfc313395df536",
+  "self_correction": {
+    "revision": 1,
+    "declaration": "transform nfkc_null_if_blank with writer_inputs [\" RECEIPT-DAWN \", \"\\u2007\\u202f\"]",
+    "events": [
+      {
+        "seq": 9249,
+        "event": "proposal_rejected",
+        "plan_version": 1,
+        "ops": [
+          "P1",
+          "P2",
+          "P2b"
+        ],
+        "failures": [
+          "not_null"
+        ]
+      },
+      {
+        "seq": 9252,
+        "event": "run_probe",
+        "phase_prefix": "P2",
+        "data_condition": "declared writer inputs"
+      },
+      {
+        "seq": 9254,
+        "event": "proposal_rejected",
+        "plan_version": 2,
+        "ops": [
+          "P1",
+          "P2",
+          "P2b"
+        ],
+        "citations": 1,
+        "failures": [
+          "not_null"
+        ]
+      },
+      {
+        "seq": 9257,
+        "event": "finish",
+        "verdict_claim": "interim_only",
+        "result": "plan_not_ready"
+      },
+      {
+        "seq": 9259,
+        "event": "finish",
+        "verdict_claim": "defer",
+        "citations": [
+          "ev_077c7cd147f44140b3822649d3245cbb"
+        ],
+        "result": "defer"
+      },
+      {
+        "seq": 9260,
+        "event": "rehearsal_finished",
+        "verdict": "defer"
+      }
+    ],
+    "summary": "The verifier rejected the live proposal twice; the controller refused an interim_only claim; the agent changed its verdict to defer, citing its failing probe."
+  },
+  "revisions": [
+    {
+      "revision": 1,
+      "cause": "initial declaration",
+      "verdict": "defer"
+    },
+    {
+      "revision": 2,
+      "cause": "person changed transform to nfkc_lower_trim",
+      "verdict": "interim_only"
+    },
+    {
+      "revision": 3,
+      "cause": "person changed the v1 update contract to reference_only",
+      "verdict": "interim_only"
+    },
+    {
+      "revision": 4,
+      "cause": "automatic revalidation after target generation 0 -> 1",
+      "verdict": "interim_only"
+    }
+  ],
+  "first_approval": "/approvals/apr_dd4873dda1684f82a965c74ccd9402b4",
   "pending_after_restart": true,
-  "contract_replacement": "/approvals/apr_4624634c71e14eeab838b989aed24df5",
-  "freshness_display": "0 new · 8 reused · 24 re-probed · 576 invalidated.",
-  "automatic_generation_replacement": true,
+  "contract_replacement": "/approvals/apr_7b0949441724420c9f3b887253a74e4f",
+  "freshness_display": "0 new · 8 reused · 24 re-probed · 56 invalidated.",
   "stale_response": 409,
-  "generation_replacement": "/approvals/apr_a49b4899d9c84c29becd5ff64b63557f",
-  "final_run": "http://localhost:8000/runs/run_3f40c7e25fe2467e9b00275e760ace77",
-  "final_approval": "/approvals/apr_4d9e741d22464894a4ee0c412749c2c7"
+  "automatic_generation_replacement": true,
+  "generation_replacement": "/approvals/apr_e464e6f0a8884596813405f95009d191",
+  "final_run": "http://localhost:8000/runs/run_ad0376f997ed423185f4f55bbf1b0365",
+  "final_approval": "/approvals/apr_23829dfd705949a5913e9b19a2e1f2d2",
+  "receipt": "demo-2026-12-10-receipt.json"
 }

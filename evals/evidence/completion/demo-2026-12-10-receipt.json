@@ -1,0 +1,61 @@
+{
+  "recorded_on": "2026-12-10",
+  "runs": [
+    {
+      "id": "run_1b88a999ddb74cb795dfc313395df536",
+      "state": "done",
+      "verdict": "interim_only",
+      "snapshot": "demo-2026-12-10-run-1.json"
+    },
+    {
+      "id": "run_ad0376f997ed423185f4f55bbf1b0365",
+      "state": "done",
+      "verdict": "finalize_ready",
+      "snapshot": "demo-2026-12-10-run-2.json"
+    }
+  ],
+  "target": {
+    "database": "target_app",
+    "state": "ready",
+    "prefix": [
+      "P1",
+      "P2",
+      "P2b",
+      "P2c",
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "generation": 8
+  },
+  "retirements": [
+    {
+      "id": "att_339630f24aaf4f90bb4c00150f808a1e",
+      "writer": "v1",
+      "action": "retire",
+      "writer_since": "2026-12-11 02:14:37+00:00",
+      "reviewer": "Demo reviewer",
+      "previous_id": null,
+      "prefix": [
+        "P1",
+        "P2",
+        "P2b"
+      ],
+      "created_at": "2026-12-11 02:16:41.381733+00:00"
+    }
+  ],
+  "target_verification": {
+    "rows": 50000,
+    "nulls": 0,
+    "drift": 0,
+    "not_null": true
+  },
+  "target_verification_sql": "count(*), count(*) FILTER (normalized_reference IS NULL), count(*) FILTER (normalized_reference IS DISTINCT FROM lower(btrim(normalize(reference, NFKC)))), attnotnull; read-only role mr_reader",
+  "ledger_before_recording_usd": "0.109043560",
+  "ledger_after_recording_usd": "0.112026660",
+  "recording_spend_usd": "0.002983100",
+  "recording_billed_calls": 30,
+  "outstanding_reservations": 0,
+  "bound_breaches": 0,
+  "spend_limit_for_this_work_usd": "0.50"
+}

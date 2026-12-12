@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     files = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).decode().split('\0')
-    files += ['submission/demo.mp4', 'submission/demo-original.mp4']
+    files += ['submission/demo.mp4', 'submission/demo-previous.mp4', 'submission/demo-original.mp4']
     files = sorted({name for name in files if name and (ROOT / name).is_file()
                     and not (ROOT / name).is_symlink()
                     and not name.startswith(('evals/results/', '.gstack/', '.env'))
@@ -20,12 +20,13 @@ def main():
                 'evals/replay_audit.py', 'tests/test_coverage.py', 'tests/test_replay_audit.py',
                 'PROCESS_LOG.md', 'docs/implementation_notes.md',
                 'submission/demo-captions.srt', 'evals/evidence/completion/completion-receipt.json',
+                'evals/evidence/completion/demo-2026-12-10-receipt.json', 'submission/demo-previous.mp4',
                 'evals/evidence/completion/study-manifest.json'}
     assert required <= set(files), f'Missing deliverables: {required - set(files)}'
     manifest = {'base_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                 'identity': 'working source snapshot; hashes include uncommitted work',
-                'personal_reflection': 'student completion required',
-                'video': 'current runtime live demo, 6m26s; original retained as demo-original.mp4',
+                'personal_reflection': 'written by the student, 2026-12-10',
+                'video': 'current interface live demo, 8m18s, recorded 2026-12-10, edited with part cards, highlights and zooms; December 7 demo retained as demo-previous.mp4, original as demo-original.mp4',
                 'sha256': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in files}}
     output = ROOT / 'submission/migration-rehearsal-improved-source.zip'
     temporary = output.with_suffix('.tmp')

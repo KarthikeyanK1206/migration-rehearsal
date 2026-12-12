@@ -1,0 +1,74 @@
+[
+  {
+    "id": "01-declaration",
+    "start": 0.00003162499999996271,
+    "end": 0.16830949999999995,
+    "seconds": 41,
+    "narration": "During a rolling release, checkout pods can write through two versions of the same code. Writer V one still omits the new normalized reference. Writer V two supplies it. The application sends typed requests to GPT Six Luna, tests the proposed phases in PostgreSQL, and shows the evidence for review. The YAML on screen includes a required writer input. The controller checks it automatically before readiness, without depending on the model to sample it. It uses a separate disposable target and an authenticated demo reviewer.",
+    "snapshot": "01-declaration.png"
+  },
+  {
+    "id": "02-live-plan",
+    "start": 0.519731042,
+    "end": 11.193879542,
+    "seconds": 44,
+    "narration": "Luna submitted an interim proposal through the typed gateway. The verifier still tested the enforcement boundary in a disposable copy. PostgreSQL state two three five one four means the old insert violates the new constraint. NOT VALID skips checking the old rows at creation time. PostgreSQL still checks fresh inserts. The controller published the interim verdict from that evidence. The results later in this demo distinguish immediate solutions from actual plan revisions.",
+    "snapshot": "02-live-plan.png"
+  },
+  {
+    "id": "03-persistence",
+    "start": 11.545354209,
+    "end": 20.556771334,
+    "seconds": 43,
+    "narration": "The approval shows the exact plan that could run and the target's current generation. I leave this browser request open while stopping and starting both Compose services. The PostgreSQL volume keeps the run, evidence, and pending approval. After restart, the same request still has an eligible review form. The reviewer can inspect the generated SQL, timeouts, and batch size. At this point the target still has its original schema. Only a valid approval would authorize the displayed changes.",
+    "snapshot": "03-persistence.png"
+  },
+  {
+    "id": "04-memory",
+    "start": 20.908536459000004,
+    "end": 84.797887917,
+    "seconds": 44,
+    "narration": "I change the V one contract to include reference updates. The new declaration expires the original approval. The run keeps compatible V two receipts and re-probes the old writer where its contract changed. That is scoped reuse of concrete measurements from a previous run revision. The old reference can now change after backfill while its derived reference remains stale. In a later committed writer history, that debt needs to be repaired before enforcement. The fresh approval records the changed inputs while preserving the earlier decision history.",
+    "snapshot": "04-memory.png"
+  },
+  {
+    "id": "05-stale-approval",
+    "start": 85.149000125,
+    "end": 98.71778370900002,
+    "seconds": 44,
+    "narration": "I reset the disposable target through the guarded administrative command. Its generation advances even though the schema looks identical. Reusing the old approval returns HTTP four oh nine. The expired page explains which bound generation changed and removes the form. The revalidated request has its own identifier and still needs approval. PostgreSQL records the target claim and the single-use consumption together. Those controls prevent a stale or duplicate action from starting another execution.",
+    "snapshot": "05-stale-approval.png"
+  },
+  {
+    "id": "06-interim-execution",
+    "start": 99.06955487500001,
+    "end": 102.04758937500002,
+    "seconds": 41,
+    "narration": "A separate reviewer action approves the eligible interim request on the disposable target. PostgreSQL adds the nullable column and backfills from each row's current reference in bounded primary key batches. The execution screen shows actual commit receipts and the updated target generation. The read-only verifier checks all fifty thousand seeded orders. The model proposed and rehearsed these changes. Execution happened only after the review form issued consent for those operations.",
+    "snapshot": "06-interim-execution.png"
+  },
+  {
+    "id": "07-attestation",
+    "start": 102.39959033400001,
+    "end": 102.660464792,
+    "seconds": 40,
+    "narration": "The retirement form records the moment writer V one stopped sending inserts or updates. The declaration is append-only and changes which writers the verifier expects at each phase. It does not itself grant permission to run the next plan. In the next rehearsal, the previously applied phases still include old writer traffic as history. That reproduces late NULLs and stale values. The repair after retirement has to clear that debt before the final constraint is eligible.",
+    "snapshot": "07-attestation.png"
+  },
+  {
+    "id": "08-final-execution",
+    "start": 103.01150175000001,
+    "end": 114.319875625,
+    "seconds": 43,
+    "narration": "The final adaptive rehearsal verifies the repair and enforcement sequence under the updated writer schedule. The approval binds the new delta to the existing receipts. Already committed phases are skipped. The executor applies the repair, runs the checks and sets NOT NULL. The screen shows the real execution receipts and verification counts. Those counts come from the separate read role. Together, the rehearsal, retirement record and two authenticated reviewer decisions take this one migration from an overlapping rollout to enforced data integrity.",
+    "snapshot": "08-final-execution.png"
+  },
+  {
+    "id": "09-results",
+    "start": 114.671162792,
+    "end": 114.770009292,
+    "seconds": 46,
+    "narration": "This current build completed thirty six live sessions on four known synthetic case families. Each arm ran three correlated repeats. Arm A made one proposal without samples. Arm B made one proposal with samples. Arm C could revise with feedback and received the same initial samples as B. Correct verdicts were 6 of twelve, 5 of twelve, and 12 of twelve. Adaptive safe completion was 6 of six, with 6 of six correct deferrals. The scored study recorded no changed operation sequences. Separately, the revised development pilot corrected a rejected suffix-only plan to the required full phase sequence. These are mechanism results on known families. Extra inference budget remains part of the comparison, and the original frozen results remain preserved.",
+    "snapshot": "09-results.png"
+  }
+]

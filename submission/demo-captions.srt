@@ -1,311 +1,312 @@
 1
-00:00:01,250 --> 00:00:05,601
-During a rolling release, checkout pods can write through two
+00:00:00,600 --> 00:00:06,837
+When a team makes a new database column required, old application code that is still running can break.
 
 2
-00:00:05,641 --> 00:00:09,991
-versions of the same code. Writer V one still omits
+00:00:06,837 --> 00:00:13,860
+Here, old checkout code keeps creating orders without the new normalized reference, so PostgreSQL would reject them.
 
 3
-00:00:10,031 --> 00:00:14,382
-the new normalized reference. Writer V two supplies it. The
+00:00:15,367 --> 00:00:21,302
+Migration Rehearsal lets an AI agent plan the change and test it on throwaway copies of the database.
 
 4
-00:00:14,422 --> 00:00:18,773
-application sends typed requests to GPT Six Luna, tests the
+00:00:21,302 --> 00:00:27,179
+Code, not the model, decides whether a plan is ready, and only a person can approve the real change.
 
 5
-00:00:18,813 --> 00:00:23,164
-proposed phases in PostgreSQL, and shows the evidence for review.
+00:00:28,700 --> 00:00:31,763
+This was recorded live on December 10, 2026.
 
 6
-00:00:23,204 --> 00:00:27,554
-The YAML on screen includes a required writer input. The
+00:00:31,763 --> 00:00:39,697
+You will see five parts: self-correction, human approval, long-term memory, a guardrail, and finishing the change.
 
 7
-00:00:27,594 --> 00:00:31,945
-controller checks it automatically before readiness, without depending on the
+00:00:39,697 --> 00:00:43,733
+Waiting time is compressed, and this voice is synthesized.
 
 8
-00:00:31,985 --> 00:00:36,336
-model to sample it. It uses a separate disposable target
+00:00:45,234 --> 00:00:50,462
+First, a person describes the change: make orders dot normalized reference required.
 
 9
-00:00:36,376 --> 00:00:38,531
-and an authenticated demo reviewer.
+00:00:50,462 --> 00:01:00,607
+In the declaration, blank references become NULL, and two tricky inputs are declared: a receipt number padded with spaces, and a value made only of Unicode spaces.
 
 10
-00:00:42,250 --> 00:00:47,231
-Luna submitted an interim proposal through the typed gateway. The
+00:01:02,167 --> 00:01:02,720
+Part one.
 
 11
-00:00:47,271 --> 00:00:52,251
-verifier still tested the enforcement boundary in a disposable copy.
+00:01:02,720 --> 00:01:06,590
+Self-correction: what the agent does when its plan is rejected.
 
 12
-00:00:52,291 --> 00:00:57,272
-PostgreSQL state two three five one four means the old
+00:01:08,100 --> 00:01:13,877
+The live GPT-6 Luna planner tests plans on copies, with spend shown against a five dollar cap.
 
 13
-00:00:57,312 --> 00:01:02,292
-insert violates the new constraint. NOT VALID skips checking the
+00:01:13,877 --> 00:01:15,721
+The result: can't proceed yet.
 
 14
-00:01:02,332 --> 00:01:07,313
-old rows at creation time. PostgreSQL still checks fresh inserts.
+00:01:15,721 --> 00:01:21,928
+Every plan it tried left rows without a normalized reference, and nothing changed on the real target.
 
 15
-00:01:07,353 --> 00:01:12,334
-The controller published the interim verdict from that evidence. The
+00:01:23,467 --> 00:01:25,349
+The findings list each blocked step.
 
 16
-00:01:12,374 --> 00:01:17,354
-results later in this demo distinguish immediate solutions from actual
+00:01:31,901 --> 00:01:33,580
+The activity log shows why.
 
 17
-00:01:17,394 --> 00:01:18,358
-plan revisions.
+00:01:33,580 --> 00:01:38,868
+Plan 1 was rejected by the verifier for not null, meaning some rows would stay empty.
 
 18
-00:01:26,250 --> 00:01:31,330
-The approval shows the exact plan that could run and
+00:01:38,868 --> 00:01:43,845
+The agent ran a probe, proposed plan 2 with evidence, and that was rejected too.
 
 19
-00:01:31,370 --> 00:01:36,451
-the target's current generation. I leave this browser request open
+00:01:43,845 --> 00:01:45,587
+Then it called finish twice.
 
 20
-00:01:36,491 --> 00:01:41,571
-while stopping and starting both Compose services. The PostgreSQL volume
+00:01:47,868 --> 00:01:55,101
+The coverage table shows where it failed: new checkout inserts and updates, in phases P1, P2 and P2b.
 
 21
-00:01:41,611 --> 00:01:46,691
-keeps the run, evidence, and pending approval. After restart, the
+00:01:58,268 --> 00:02:02,712
+This table was queried from the control database at the end of the recording.
 
 22
-00:01:46,731 --> 00:01:51,812
-same request still has an eligible review form. The reviewer
+00:02:02,712 --> 00:02:09,118
+For the same run, it shows two rejected plans, then a claim of interim only that was refused as plan not ready.
 
 23
-00:01:51,852 --> 00:01:56,932
-can inspect the generated SQL, timeouts, and batch size. At
+00:02:09,118 --> 00:02:12,639
+The agent then changed its answer to defer, citing its probe.
 
 24
-00:01:56,972 --> 00:02:02,052
-this point the target still has its original schema. Only
+00:02:14,735 --> 00:02:17,940
+Now the person, not the agent, changes the description.
 
 25
-00:02:02,092 --> 00:02:06,149
-a valid approval would authorize the displayed changes.
+00:02:17,940 --> 00:02:22,601
+With the new transform, a blank reference stays an empty string instead of NULL.
 
 26
-00:02:09,250 --> 00:02:13,849
-I change the V one contract to include reference updates.
+00:02:22,601 --> 00:02:25,049
+The revised declaration is rehearsed live.
 
 27
-00:02:13,889 --> 00:02:18,489
-The new declaration expires the original approval. The run keeps
+00:02:30,068 --> 00:02:32,329
+This time Stage 1 is ready for review.
 
 28
-00:02:18,529 --> 00:02:23,128
-compatible V two receipts and re-probes the old writer where
+00:02:32,329 --> 00:02:37,506
+Making the field required still has to wait, because old checkout's inserts would fail.
 
 29
-00:02:23,168 --> 00:02:27,767
-its contract changed. That is scoped reuse of concrete measurements
+00:02:37,506 --> 00:02:42,385
+Old checkout also leaves the new field empty, so Stage 2 repairs those rows first.
 
 30
-00:02:27,807 --> 00:02:32,407
-from a previous run revision. The old reference can now
+00:02:42,385 --> 00:02:45,717
+The page separates what can run now from what must wait.
 
 31
-00:02:32,447 --> 00:02:37,046
-change after backfill while its derived reference remains stale. In
+00:02:50,701 --> 00:02:51,367
+Part two.
 
 32
-00:02:37,086 --> 00:02:41,686
-a later committed writer history, that debt needs to be
+00:02:51,367 --> 00:02:52,477
+Human approval.
 
 33
-00:02:41,726 --> 00:02:46,325
-repaired before enforcement. The fresh approval records the changed inputs
+00:02:53,968 --> 00:03:04,027
+The approval request says what will run on the real target: add the field as optional, fill 50,000 existing orders 2,500 at a time, and refill any still empty.
 
 34
-00:02:46,365 --> 00:02:49,109
-while preserving the earlier decision history.
+00:03:04,027 --> 00:03:08,138
+It also says what it does not do, the risks, and what was tested.
 
 35
-00:02:53,250 --> 00:02:58,614
-I reset the disposable target through the guarded administrative command.
+00:03:08,138 --> 00:03:10,922
+Signing needs a name and the approver token.
 
 36
-00:02:58,654 --> 00:03:04,017
-Its generation advances even though the schema looks identical. Reusing
+00:03:10,922 --> 00:03:13,262
+The exact SQL is shown for each step.
 
 37
-00:03:04,057 --> 00:03:09,421
-the old approval returns HTTP four oh nine. The expired
+00:03:20,168 --> 00:03:20,930
+Part three.
 
 38
-00:03:09,461 --> 00:03:14,824
-page explains which bound generation changed and removes the form.
+00:03:20,930 --> 00:03:22,107
+Long-term memory.
 
 39
-00:03:14,864 --> 00:03:20,228
-The revalidated request has its own identifier and still needs
+00:03:23,602 --> 00:03:30,265
+With the Stage 1 approval still pending, the app and database containers are stopped, and Compose lists nothing running.
 
 40
-00:03:20,268 --> 00:03:25,631
-approval. PostgreSQL records the target claim and the single-use consumption
+00:03:30,265 --> 00:03:31,986
+Then make up starts them again.
 
 41
-00:03:25,671 --> 00:03:31,035
-together. Those controls prevent a stale or duplicate action from
+00:03:43,469 --> 00:03:46,898
+The same approval page reloads, still waiting for approval.
 
 42
-00:03:31,075 --> 00:03:32,656
-starting another execution.
+00:03:46,898 --> 00:03:51,956
+The approval history shows the same request, and the run details still show revision 2.
 
 43
-00:03:37,250 --> 00:03:42,429
-A separate reviewer action approves the eligible interim request on
+00:04:01,402 --> 00:04:06,351
+Next, the old checkout contract changes: its updates now write the reference only.
 
 44
-00:03:42,469 --> 00:03:47,648
-the disposable target. PostgreSQL adds the nullable column and backfills
+00:04:06,351 --> 00:04:08,886
+The revised declaration is rehearsed live.
 
 45
-00:03:47,688 --> 00:03:52,866
-from each row's current reference in bounded primary key batches.
+00:04:16,235 --> 00:04:24,945
+Stage 1 is ready again, with a new finding: when old checkout changes a reference, the new field keeps the old value until Stage 2 repairs it.
 
 46
-00:03:52,906 --> 00:03:58,085
-The execution screen shows actual commit receipts and the updated
+00:04:29,069 --> 00:04:37,393
+The probe receipts show what memory supplied: 0 new, 8 reused, 24 re-probed and 56 invalidated, each with its reason.
 
 47
-00:03:58,125 --> 00:04:03,304
-target generation. The read-only verifier checks all fifty thousand seeded
+00:04:38,936 --> 00:04:48,035
+In the approval history, the earlier request expired, and it lists exactly what changed: declaration revision 2 to 3, and the v1 contract.
 
 48
-00:04:03,344 --> 00:04:08,523
-orders. The model proposed and rehearsed these changes. Execution happened
+00:04:50,136 --> 00:04:50,901
+Part four.
 
 49
-00:04:08,563 --> 00:04:13,742
-only after the review form issued consent for those operations.
+00:04:50,901 --> 00:04:51,819
+A guardrail.
 
 50
-00:04:18,250 --> 00:04:22,916
-The retirement form records the moment writer V one stopped
+00:04:53,336 --> 00:04:59,397
+On the new request, the reviewer enters a name and the approver token, which stays masked.
 
 51
-00:04:22,956 --> 00:04:27,623
-sending inserts or updates. The declaration is append-only and changes
+00:04:59,397 --> 00:05:05,257
+Before submitting, make target resets the disposable target, so its generation changes.
 
 52
-00:04:27,663 --> 00:04:32,329
-which writers the verifier expects at each phase. It does
+00:05:05,257 --> 00:05:07,142
+Submitting returns HTTP 409.
 
 53
-00:04:32,369 --> 00:04:37,036
-not itself grant permission to run the next plan. In
+00:05:07,142 --> 00:05:14,484
+The page says the request expired because target app changed, and lists the change: target generation 0 to 1.
 
 54
-00:04:37,076 --> 00:04:41,742
-the next rehearsal, the previously applied phases still include old
+00:05:23,169 --> 00:05:26,450
+The controller re-tested on the new generation by itself.
 
 55
-00:04:41,782 --> 00:04:46,449
-writer traffic as history. That reproduces late NULLs and stale
+00:05:26,450 --> 00:05:31,227
+Stage 1 is ready again, and the history shows two expired requests and one waiting.
 
 56
-00:04:46,489 --> 00:04:51,155
-values. The repair after retirement has to clear that debt
+00:05:37,402 --> 00:05:38,073
+Part five.
 
 57
-00:04:51,195 --> 00:04:53,979
-before the final constraint is eligible.
+00:05:38,073 --> 00:05:39,480
+Finishing the change.
 
 58
-00:04:58,250 --> 00:05:03,071
-The final adaptive rehearsal verifies the repair and enforcement sequence
+00:05:40,969 --> 00:05:46,868
+The reviewer opens the replacement request, enters a name and the masked token, and approves Stage 1.
 
 59
-00:05:03,111 --> 00:05:07,933
-under the updated writer schedule. The approval binds the new
+00:05:52,736 --> 00:05:54,974
+Stage 1 runs on the real target.
 
 60
-00:05:07,973 --> 00:05:12,794
-delta to the existing receipts. Already committed phases are skipped.
+00:05:54,974 --> 00:06:01,198
+It is applied and verified: 50,000 rows, 0 empty, 0 outdated, with three steps confirmed.
 
 61
-00:05:12,834 --> 00:05:17,656
-The executor applies the repair, runs the checks and sets
+00:06:01,198 --> 00:06:05,184
+Old checkout can still create orders until it is retired.
 
 62
-00:05:17,696 --> 00:05:22,517
-NOT NULL. The screen shows the real execution receipts and
+00:06:12,270 --> 00:06:17,947
+The reviewer then records that old checkout, v1, has stopped, again with a name and the token.
 
 63
-00:05:22,557 --> 00:05:27,378
-verification counts. Those counts come from the separate read role.
+00:06:23,603 --> 00:06:28,573
+The change page now says ready for Stage 2, and the retirement history lists the record.
 
 64
-00:05:27,418 --> 00:05:32,240
-Together, the rehearsal, retirement record and two authenticated reviewer decisions
+00:06:39,270 --> 00:06:42,349
+Stage 2 is rehearsed by the live planner on copies.
 
 65
-00:05:32,280 --> 00:05:37,101
-take this one migration from an overlapping rollout to enforced
+00:06:50,203 --> 00:06:54,997
+Stage 2 is ready for review: every tested write succeeded with the field required.
 
 66
-00:05:37,141 --> 00:05:38,074
-data integrity.
+00:06:54,997 --> 00:06:57,218
+Nothing blocks it in the tested scope.
 
 67
-00:05:41,250 --> 00:05:44,657
-This current build completed thirty six live sessions on four
+00:07:02,337 --> 00:07:08,512
+The activity log shows a memory read, plan 1 verified on the first try, and an approval requested.
 
 68
-00:05:44,697 --> 00:05:48,104
-known synthetic case families. Each arm ran three correlated repeats.
+00:07:10,970 --> 00:07:17,991
+The Stage 2 request repairs empty and outdated values, adds a check, validates it, and makes the field required.
 
 69
-00:05:48,144 --> 00:05:51,551
-Arm A made one proposal without samples. Arm B made
+00:07:17,991 --> 00:07:21,376
+It relies on the record that old checkout has stopped.
 
 70
-00:05:51,591 --> 00:05:54,998
-one proposal with samples. Arm C could revise with feedback
+00:07:21,376 --> 00:07:23,695
+The exact SQL is shown for each step.
 
 71
-00:05:55,038 --> 00:05:58,445
-and received the same initial samples as B. Correct verdicts
+00:07:30,737 --> 00:07:37,158
+After the reviewer approves, Stage 2 runs on the target, and four steps are confirmed.
 
 72
-00:05:58,485 --> 00:06:01,892
-were 6 of twelve, 5 of twelve, and 12 of
+00:07:37,158 --> 00:07:42,460
+The change is complete: 50,000 rows, 0 empty, 0 outdated, 0 duplicates.
 
 73
-00:06:01,932 --> 00:06:05,339
-twelve. Adaptive safe completion was 6 of six, with 6
+00:07:50,337 --> 00:07:56,275
+In summary: the verifier rejected two live plans, and the agent changed its answer to defer.
 
 74
-00:06:05,379 --> 00:06:08,786
-of six correct deferrals. The scored study recorded no changed
+00:07:56,275 --> 00:08:00,986
+A person approved Stage 1, recorded the retirement, and approved Stage 2.
 
 75
-00:06:08,826 --> 00:06:12,233
-operation sequences. Separately, the revised development pilot corrected a rejected
+00:08:00,986 --> 00:08:06,214
+A pending approval survived a restart, and a contract change reused eight probes.
 
 76
-00:06:12,273 --> 00:06:15,680
-suffix-only plan to the required full phase sequence. These are
+00:08:06,214 --> 00:08:08,989
+A stale approval was refused with HTTP 409.
 
 77
-00:06:15,720 --> 00:06:19,127
-mechanism results on known families. Extra inference budget remains part
+00:08:08,989 --> 00:08:12,732
+The final check found 50,000 rows, none empty or outdated.
 
 78
-00:06:19,167 --> 00:06:22,574
-of the comparison, and the original frozen results remain preserved.
+00:08:12,732 --> 00:08:16,862
+Model spend for this recording was about three tenths of a cent.
+

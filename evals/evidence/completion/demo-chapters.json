@@ -1,74 +1,502 @@
 [
   {
-    "id": "01-declaration",
-    "start": 0.00003162499999996271,
-    "end": 0.16830949999999995,
-    "seconds": 41,
-    "narration": "During a rolling release, checkout pods can write through two versions of the same code. Writer V one still omits the new normalized reference. Writer V two supplies it. The application sends typed requests to GPT Six Luna, tests the proposed phases in PostgreSQL, and shows the evidence for review. The YAML on screen includes a required writer input. The controller checks it automatically before readiness, without depending on the model to sample it. It uses a separate disposable target and an authenticated demo reviewer.",
-    "snapshot": "01-declaration.png"
+    "id": "problem",
+    "title": "Introduction",
+    "start": 0.0,
+    "end": 44.63,
+    "seconds": 44.63,
+    "parts": [
+      {
+        "source": "deck slide image",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "deck slide image",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      }
+    ],
+    "narration": "When a team makes a new database column required, old application code that is still running can break. Here, old checkout code keeps creating orders without the new normalized reference, so PostgreSQL would reject them. Migration Rehearsal lets an AI agent plan the change and test it on throwaway copies of the database. Code, not the model, decides whether a plan is ready, and only a person can approve the real change. This was recorded live on December 10, 2026. You will see five parts: self-correction, human approval, long-term memory, a guardrail, and finishing the change. Waiting time is compressed, and this voice is synthesized."
   },
   {
-    "id": "02-live-plan",
-    "start": 0.519731042,
-    "end": 11.193879542,
-    "seconds": 44,
-    "narration": "Luna submitted an interim proposal through the typed gateway. The verifier still tested the enforcement boundary in a disposable copy. PostgreSQL state two three five one four means the old insert violates the new constraint. NOT VALID skips checking the old rows at creation time. PostgreSQL still checks fresh inserts. The controller published the interim verdict from that evidence. The results later in this demo distinguish immediate solutions from actual plan revisions.",
-    "snapshot": "02-live-plan.png"
+    "id": "declare",
+    "title": "Describe the change",
+    "start": 44.63,
+    "end": 61.57,
+    "seconds": 16.93,
+    "parts": [
+      {
+        "source": "seg1",
+        "source_window": [
+          0.9,
+          16.85
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 2,
+          "zoom_windows": [
+            [
+              7.0,
+              16.85
+            ]
+          ]
+        }
+      }
+    ],
+    "narration": "First, a person describes the change: make orders dot normalized reference required. In the declaration, blank references become NULL, and two tricky inputs are declared: a receipt number padded with spaces, and a value made only of Unicode spaces."
   },
   {
-    "id": "03-persistence",
-    "start": 11.545354209,
-    "end": 20.556771334,
-    "seconds": 43,
-    "narration": "The approval shows the exact plan that could run and the target's current generation. I leave this browser request open while stopping and starting both Compose services. The PostgreSQL volume keeps the run, evidence, and pending approval. After restart, the same request still has an eligible review form. The reviewer can inspect the generated SQL, timeouts, and batch size. At this point the target still has its original schema. Only a valid approval would authorize the displayed changes.",
-    "snapshot": "03-persistence.png"
+    "id": "part1",
+    "title": "Part 1 \u00b7 Self-correction",
+    "start": 61.57,
+    "end": 170.1,
+    "seconds": 108.53,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "seg1",
+        "source_window": [
+          16.85,
+          88.48
+        ],
+        "compressed_waits": [
+          [
+            16.87,
+            83.08,
+            5.0
+          ]
+        ],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg1",
+        "source_window": [
+          88.48,
+          96.89
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg1",
+        "source_window": [
+          96.89,
+          112.86
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 3,
+          "zoom_windows": [
+            [
+              97.7,
+              105.7
+            ],
+            [
+              106.5,
+              111.3
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg1",
+        "source_window": [
+          112.86,
+          123.32
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg9",
+        "source_window": [
+          0.9,
+          17.39
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 4,
+          "zoom_windows": [
+            [
+              2.8,
+              17.39
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg2",
+        "source_window": [
+          0.9,
+          24.27
+        ],
+        "compressed_waits": [
+          [
+            11.23,
+            24.27,
+            5.0
+          ]
+        ],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": [
+            [
+              4.3,
+              11.2
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg2",
+        "source_window": [
+          24.27,
+          44.91
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 3,
+          "zoom_windows": []
+        }
+      }
+    ],
+    "narration": "Part one. Self-correction: what the agent does when its plan is rejected. The live GPT-6 Luna planner tests plans on copies, with spend shown against a five dollar cap. The result: can't proceed yet. Every plan it tried left rows without a normalized reference, and nothing changed on the real target. The findings list each blocked step. The activity log shows why. Plan 1 was rejected by the verifier for not null, meaning some rows would stay empty. The agent ran a probe, proposed plan 2 with evidence, and that was rejected too. Then it called finish twice. The coverage table shows where it failed: new checkout inserts and updates, in phases P1, P2 and P2b. This table was queried from the control database at the end of the recording. For the same run, it shows two rejected plans, then a claim of interim only that was refused as plan not ready. The agent then changed its answer to defer, citing its probe. Now the person, not the agent, changes the description. With the new transform, a blank reference stays an empty string instead of NULL. The revised declaration is rehearsed live. This time Stage 1 is ready for review. Making the field required still has to wait, because old checkout's inserts would fail. Old checkout also leaves the new field empty, so Stage 2 repairs those rows first. The page separates what can run now from what must wait."
   },
   {
-    "id": "04-memory",
-    "start": 20.908536459000004,
-    "end": 84.797887917,
-    "seconds": 44,
-    "narration": "I change the V one contract to include reference updates. The new declaration expires the original approval. The run keeps compatible V two receipts and re-probes the old writer where its contract changed. That is scoped reuse of concrete measurements from a previous run revision. The old reference can now change after backfill while its derived reference remains stale. In a later committed writer history, that debt needs to be repaired before enforcement. The fresh approval records the changed inputs while preserving the earlier decision history.",
-    "snapshot": "04-memory.png"
+    "id": "part2",
+    "title": "Part 2 \u00b7 Human approval",
+    "start": 170.1,
+    "end": 199.57,
+    "seconds": 29.47,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "seg2",
+        "source_window": [
+          44.91,
+          71.14
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      }
+    ],
+    "narration": "Part two. Human approval. The approval request says what will run on the real target: add the field as optional, fill 50,000 existing orders 2,500 at a time, and refill any still empty. It also says what it does not do, the risks, and what was tested. Signing needs a name and the approver token. The exact SQL is shown for each step."
   },
   {
-    "id": "05-stale-approval",
-    "start": 85.149000125,
-    "end": 98.71778370900002,
-    "seconds": 44,
-    "narration": "I reset the disposable target through the guarded administrative command. Its generation advances even though the schema looks identical. Reusing the old approval returns HTTP four oh nine. The expired page explains which bound generation changed and removes the form. The revalidated request has its own identifier and still needs approval. PostgreSQL records the target claim and the single-use consumption together. Those controls prevent a stale or duplicate action from starting another execution.",
-    "snapshot": "05-stale-approval.png"
+    "id": "part3",
+    "title": "Part 3 \u00b7 Long-term memory",
+    "start": 199.57,
+    "end": 289.54,
+    "seconds": 89.97,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "seg3",
+        "source_window": [
+          0.9,
+          20.78
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 0,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg3",
+        "source_window": [
+          20.78,
+          38.74
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 3,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg4",
+        "source_window": [
+          0.9,
+          23.8
+        ],
+        "compressed_waits": [
+          [
+            10.74,
+            23.8,
+            5.0
+          ]
+        ],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": [
+            [
+              3.9,
+              10.6
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg4",
+        "source_window": [
+          23.8,
+          36.63
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg4",
+        "source_window": [
+          36.63,
+          46.05
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": [
+            [
+              36.7,
+              44.5
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg4",
+        "source_window": [
+          46.05,
+          57.29
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      }
+    ],
+    "narration": "Part three. Long-term memory. With the Stage 1 approval still pending, the app and database containers are stopped, and Compose lists nothing running. Then make up starts them again. The same approval page reloads, still waiting for approval. The approval history shows the same request, and the run details still show revision 2. Next, the old checkout contract changes: its updates now write the reference only. The revised declaration is rehearsed live. Stage 1 is ready again, with a new finding: when old checkout changes a reference, the new field keeps the old value until Stage 2 repairs it. The probe receipts show what memory supplied: 0 new, 8 reused, 24 re-probed and 56 invalidated, each with its reason. In the approval history, the earlier request expired, and it lists exactly what changed: declaration revision 2 to 3, and the v1 contract."
   },
   {
-    "id": "06-interim-execution",
-    "start": 99.06955487500001,
-    "end": 102.04758937500002,
-    "seconds": 41,
-    "narration": "A separate reviewer action approves the eligible interim request on the disposable target. PostgreSQL adds the nullable column and backfills from each row's current reference in bounded primary key batches. The execution screen shows actual commit receipts and the updated target generation. The read-only verifier checks all fifty thousand seeded orders. The model proposed and rehearsed these changes. Execution happened only after the review form issued consent for those operations.",
-    "snapshot": "06-interim-execution.png"
+    "id": "part4",
+    "title": "Part 4 \u00b7 Guardrail",
+    "start": 289.54,
+    "end": 336.8,
+    "seconds": 47.26,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "seg5",
+        "source_window": [
+          0.9,
+          30.74
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 2,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg5",
+        "source_window": [
+          30.74,
+          45.03
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      }
+    ],
+    "narration": "Part four. A guardrail. On the new request, the reviewer enters a name and the approver token, which stays masked. Before submitting, make target resets the disposable target, so its generation changes. Submitting returns HTTP 409. The page says the request expired because target app changed, and lists the change: target generation 0 to 1. The controller re-tested on the new generation by itself. Stage 1 is ready again, and the history shows two expired requests and one waiting."
   },
   {
-    "id": "07-attestation",
-    "start": 102.39959033400001,
-    "end": 102.660464792,
-    "seconds": 40,
-    "narration": "The retirement form records the moment writer V one stopped sending inserts or updates. The declaration is append-only and changes which writers the verifier expects at each phase. It does not itself grant permission to run the next plan. In the next rehearsal, the previously applied phases still include old writer traffic as history. That reproduces late NULLs and stale values. The repair after retirement has to clear that debt before the final constraint is eligible.",
-    "snapshot": "07-attestation.png"
+    "id": "part5",
+    "title": "Part 5 \u00b7 Finish the change",
+    "start": 336.8,
+    "end": 469.74,
+    "seconds": 132.94,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      },
+      {
+        "source": "seg6",
+        "source_window": [
+          0.9,
+          12.66
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 0,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg6",
+        "source_window": [
+          12.66,
+          32.24
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 2,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg7",
+        "source_window": [
+          0.9,
+          12.23
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 0,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg7",
+        "source_window": [
+          12.23,
+          27.89
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg8",
+        "source_window": [
+          0.9,
+          23.88
+        ],
+        "compressed_waits": [
+          [
+            6.81,
+            23.88,
+            5.0
+          ]
+        ],
+        "edit_overlays": {
+          "highlight_boxes": 0,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg8",
+        "source_window": [
+          23.88,
+          36.0
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 1,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg8",
+        "source_window": [
+          36.0,
+          44.64
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 3,
+          "zoom_windows": [
+            [
+              36.5,
+              42.5
+            ]
+          ]
+        }
+      },
+      {
+        "source": "seg8",
+        "source_window": [
+          44.64,
+          64.38
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 0,
+          "zoom_windows": []
+        }
+      },
+      {
+        "source": "seg8",
+        "source_window": [
+          64.38,
+          83.98
+        ],
+        "compressed_waits": [],
+        "edit_overlays": {
+          "highlight_boxes": 3,
+          "zoom_windows": []
+        }
+      }
+    ],
+    "narration": "Part five. Finishing the change. The reviewer opens the replacement request, enters a name and the masked token, and approves Stage 1. Stage 1 runs on the real target. It is applied and verified: 50,000 rows, 0 empty, 0 outdated, with three steps confirmed. Old checkout can still create orders until it is retired. The reviewer then records that old checkout, v1, has stopped, again with a name and the token. The change page now says ready for Stage 2, and the retirement history lists the record. Stage 2 is rehearsed by the live planner on copies. Stage 2 is ready for review: every tested write succeeded with the field required. Nothing blocks it in the tested scope. The activity log shows a memory read, plan 1 verified on the first try, and an approval requested. The Stage 2 request repairs empty and outdated values, adds a check, validates it, and makes the field required. It relies on the record that old checkout has stopped. The exact SQL is shown for each step. After the reviewer approves, Stage 2 runs on the target, and four steps are confirmed. The change is complete: 50,000 rows, 0 empty, 0 outdated, 0 duplicates."
   },
   {
-    "id": "08-final-execution",
-    "start": 103.01150175000001,
-    "end": 114.319875625,
-    "seconds": 43,
-    "narration": "The final adaptive rehearsal verifies the repair and enforcement sequence under the updated writer schedule. The approval binds the new delta to the existing receipts. Already committed phases are skipped. The executor applies the repair, runs the checks and sets NOT NULL. The screen shows the real execution receipts and verification counts. Those counts come from the separate read role. Together, the rehearsal, retirement record and two authenticated reviewer decisions take this one migration from an overlapping rollout to enforced data integrity.",
-    "snapshot": "08-final-execution.png"
-  },
-  {
-    "id": "09-results",
-    "start": 114.671162792,
-    "end": 114.770009292,
-    "seconds": 46,
-    "narration": "This current build completed thirty six live sessions on four known synthetic case families. Each arm ran three correlated repeats. Arm A made one proposal without samples. Arm B made one proposal with samples. Arm C could revise with feedback and received the same initial samples as B. Correct verdicts were 6 of twelve, 5 of twelve, and 12 of twelve. Adaptive safe completion was 6 of six, with 6 of six correct deferrals. The scored study recorded no changed operation sequences. Separately, the revised development pilot corrected a rejected suffix-only plan to the required full phase sequence. These are mechanism results on known families. Extra inference budget remains part of the comparison, and the original frozen results remain preserved.",
-    "snapshot": "09-results.png"
+    "id": "summary",
+    "title": "Summary",
+    "start": 469.74,
+    "end": 497.77,
+    "seconds": 28.03,
+    "parts": [
+      {
+        "source": "title card",
+        "source_window": null,
+        "compressed_waits": []
+      }
+    ],
+    "narration": "In summary: the verifier rejected two live plans, and the agent changed its answer to defer. A person approved Stage 1, recorded the retirement, and approved Stage 2. A pending approval survived a restart, and a contract change reused eight probes. A stale approval was refused with HTTP 409. The final check found 50,000 rows, none empty or outdated. Model spend for this recording was about three tenths of a cent."
   }
 ]
